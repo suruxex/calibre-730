@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#121316" />
+  <title>CALIBRE // 730 — CS:GO Config Instrument</title>
+  <link rel="icon" type="image/png" href="/assets/calibre.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="chassis-grain" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- SLIM ANODIZED VERTICAL SPINE -->
+    <aside class="spine" aria-label="Primary Navigation">
+      <div class="spine-brand" title="CALIBRE // 730">
+        <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+          <rect x="2" y="2" width="24" height="24" rx="5" fill="#0D0E10" stroke="rgba(255,255,255,0.14)" stroke-width="1.2"/>
+          <circle cx="14" cy="14" r="6" stroke="#4CA3FF" stroke-width="1.2"/>
+          <path d="M5 14H9.5M18.5 14H23" stroke="#ECEEF0" stroke-width="1.7"/>
+          <path d="M14 5V9.5M14 18.5V23" stroke="#FF8C2A" stroke-width="1.7"/>
+          <circle cx="14" cy="14" r="1.6" fill="#2CE59B"/>
+        </svg>
+      </div>
+
+      <nav class="spine-nav">
+        <button class="spine-btn active" data-tab="reticle" style="--accent:#FF8C2A" type="button">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="10" cy="10" r="5"/>
+            <path d="M10 2v3M10 15v3M2 10h3M15 10h3"/>
+            <circle cx="10" cy="10" r="1" fill="currentColor"/>
+          </svg>
+          <span class="spine-tip" data-i18n="tab_reticle">ПРИЦЕЛ И СЕНСА</span>
+        </button>
+
+        <button class="spine-btn" data-tab="viewmodel" style="--accent:#4CA3FF" type="button">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="2.5" y="4" width="15" height="12" rx="1.5"/>
+            <path d="M10 10l5.5 4.5M5 14h3M5 7h4"/>
+          </svg>
+          <span class="spine-tip" data-i18n="tab_viewmodel">РУКИ И HUD</span>
+        </button>
+
+        <button class="spine-btn" data-tab="keymatrix" style="--accent:#2CE59B" type="button">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="2" y="4.5" width="16" height="11" rx="1.5"/>
+            <path d="M5 8h2M9 8h2M13 8h2M5 11.5h10"/>
+          </svg>
+          <span class="spine-tip" data-i18n="tab_keymatrix">БИНДЫ И АЛИАСЫ</span>
+        </button>
+
+        <button class="spine-btn" data-tab="engine" style="--accent:#A87BFF" type="button">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M2.5 11h3l2-5 3 8 2.5-5 1.5 2h3"/>
+          </svg>
+          <span class="spine-tip" data-i18n="tab_engine">СЕТЬ, ЗВУК, FPS</span>
+        </button>
+
+        <button class="spine-btn" data-tab="archive" style="--accent:#FACC15" type="button">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M10 2.5l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z"/>
+          </svg>
+          <span class="spine-tip" data-i18n="tab_archive">ПРО-БАЗА</span>
+        </button>
+      </nav>
+
+      <div class="spine-foot">
+        <button class="spine-util" id="btn-lang" type="button" title="Switch Language RU / EN">RU</button>
+        <button class="spine-util" id="btn-backups" type="button" title="Backups">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M4 10a6 6 0 1 0 1.8-4.2L4 7.5M4 3.5v4h4"/>
+            <path d="M10 7v3.5l2.5 1.5"/>
+          </svg>
+        </button>
+        <button class="spine-util" id="btn-toggle-drawer" type="button" title="Toggle .CFG Code Drawer">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M7 6l-4 4 4 4M13 6l4 4-4 4"/>
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE AREA -->
+    <div class="main-column">
+      <!-- TOP TELEMETRY STRIP -->
+      <header class="topstrip">
+        <div class="strip-left">
+          <span class="strip-title">CALIBRE <span class="dim">// 730</span></span>
+          <button id="btn-file-menu" class="target-pill" type="button">
+            <span class="status-led" id="dirty-dot"></span>
+            <span class="target-name" id="active-file-name">autoexec.cfg</span>
+            <span class="target-badge" id="active-file-origin">LOCAL</span>
+            <span class="caret">▾</span>
+          </button>
+
+          <button class="cmd-trigger" id="btn-cmd" type="button">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>
+            </svg>
+            <span data-i18n="search_short">Поиск команды, про-игрока или бинда…</span>
+            <kbd>Ctrl+K</kbd>
+          </button>
+        </div>
+
+        <div class="strip-right">
+          <div class="depth-switch" id="mode-switch" title="Player vs Pro Telemetry">
+            <button class="depth-btn active" data-mode="player" type="button" data-i18n="mode_player">ИГРОК</button>
+            <button class="depth-btn" data-mode="pro" type="button" data-i18n="mode_pro">PRO</button>
+          </div>
+
+          <button class="strip-btn live-pill" id="btn-live-csgo" type="button" title="CS:GO -netconport 2121 Live Sync">
+            <span class="live-led"></span>
+            <span id="live-csgo-label">NETCON OFF</span>
+          </button>
+
+          <button class="strip-btn" id="btn-export-card" type="button" title="Export 1200x630 PNG Profile Card">
+            <span>PNG</span>
+            <span data-i18n="card_btn">Карточка</span>
+          </button>
+
+          <button class="strip-btn" id="btn-prefs" type="button" title="Backup & Notification Settings" data-i18n="prefs_btn">Бэкапы</button>
+
+          <button class="strip-btn diag-pill" id="btn-diag" type="button">
+            <span class="diag-dot"></span>
+            <span id="diag-count">0</span>
+          </button>
+
+          <button class="save-cta" id="btn-save" type="button">
+            <span data-i18n="save_btn">Сохранить</span>
+            <kbd>Ctrl+S</kbd>
+          </button>
+        </div>
+      </header>
+
+      <!-- SPLIT CONTENT + DRAWER -->
+      <div class="content-split" id="workspace">
+        <section class="stage-host" id="workbench">
+
+          <!-- STUDIO 01: AIM & RETICLE -->
+          <div class="studio-pane active" id="pane-reticle">
+            <div class="studio-split">
+              <!-- HERO REAL-SCENE VIEWPORT -->
+              <div class="viewport-pane">
+                <div class="vf-toolbar">
+                  <div class="map-pills" id="map-switcher">
+                    <button class="v-pill active" data-map="mirage" type="button">Mirage</button>
+                    <button class="v-pill" data-map="dust2" type="button">Dust 2</button>
+                    <button class="v-pill" data-map="inferno_banana" type="button">Inferno Banana</button>
+                    <button class="v-pill" data-map="inferno_mid" type="button">Inferno Mid</button>
+                    <button class="v-pill" data-map="nuke" type="button">Nuke</button>
+                    <button class="v-pill" data-map="cache" type="button">Cache</button>
+                    <button class="v-pill" data-map="ancient" type="button">Ancient</button>
+                    <button class="v-pill" data-map="anubis" type="button">Anubis</button>
+                    <button class="v-pill" data-map="grid" type="button">Grid</button>
+                  </div>
+                  <div class="vf-status" id="vf-style-badge">STYLE 4 · CLASSIC STATIC</div>
+                </div>
+
+                <div class="viewport-frame">
+                  <canvas id="crosshair-canvas" width="1920" height="1080"></canvas>
+
+                  <div class="vf-float-bottom">
+                    <div class="vf-sim-group">
+                      <button class="v-act" id="btn-sim-fire" type="button" data-i18n="sim_fire">Огонь (ЛКМ)</button>
+                      <button class="v-act" id="btn-sim-move" type="button" data-i18n="sim_move">Стрейф</button>
+                      <button class="v-act" id="btn-reset-aim" type="button" data-i18n="center_aim">Центр</button>
+                      <button class="v-act active" id="btn-loupe" type="button">2.5× Loupe</button>
+                    </div>
+                    <span class="vf-hint" data-i18n="drag_hint">Перетаскивайте прицел по сцене для проверки контраста</span>
+                  </div>
+
+                  <div class="loupe-box" id="loupe-frame">
+                    <canvas id="loupe-canvas" width="124" height="124"></canvas>
+                    <span class="loupe-label">2.5×</span>
+                  </div>
+                </div>
+
+                <!-- Below Viewport: Share Code + Live eDPI Ballistics -->
+                <div class="under-viewport">
+                  <div class="sc-strip">
+                    <span class="sc-tag">SHARE CODE</span>
+                    <input id="sharecode-input" type="text" spellcheck="false" placeholder="CSGO-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" />
+                    <button class="flat-btn" id="btn-sc-import" type="button" data-i18n="sc_import">Импорт</button>
+                    <button class="flat-btn mint" id="btn-sc-copy" type="button" data-i18n="sc_copy">Копировать</button>
+                  </div>
+
+                  <div class="ballistics-strip">
+                    <div class="ball-metrics">
+                      <div class="bm-dpi">
+                        <span>DPI</span>
+                        <input id="mouse-dpi" type="number" min="100" max="16000" step="50" value="800" />
+                      </div>
+                      <div class="bm-stat"><small>eDPI</small><strong id="calc-edpi" class="c-amber">1440</strong></div>
+                      <div class="bm-stat"><small data-i18n="cm_360">см / 360°</small><strong id="calc-cm360" class="c-cobalt">28.9 cm</strong></div>
+                      <div class="bm-stat"><small data-i18n="in_360">дюйм / 360°</small><strong id="calc-in360">11.4 in</strong></div>
+                      <div class="bm-stat"><small data-i18n="awp_zoom">AWP 1×</small><strong id="calc-zoom-edpi" class="c-mint">1440</strong></div>
+                    </div>
+
+                    <div class="spectrum-wrap">
+                      <div class="spectrum-track">
+                        <div class="spectrum-fill"></div>
+                        <div class="spec-mark" style="left:19%"><span>NiKo 600</span></div>
+                        <div class="spec-mark bot" style="left:26%"><span>ropz 708</span></div>
+                        <div class="spec-mark" style="left:33%"><span>ZywOo 800</span></div>
+                        <div class="spec-mark bot" style="left:41%"><span>m0NESY 920</span></div>
+                        <div class="spec-mark" style="left:60%"><span>s1mple 1236</span></div>
+                        <div class="spec-you" id="spectrum-you" style="left:45%"></div>
+                      </div>
+                    </div>
+
+                    <div class="quick-pro-dock" id="quick-pro-dock"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- DOCKED FLAT PROPERTY INSPECTOR (NO CARDS!) -->
+              <aside class="inspector-pane">
+                <div class="insp-group">
+                  <div class="insp-head">
+                    <span data-i18n="ch_quick_shape">ФОРМА И ЦВЕТ</span>
+                    <div class="shape-actions">
+                      <button class="tiny-pill" data-ch-preset="classic" type="button" data-i18n="ch_classic">Классика</button>
+                      <button class="tiny-pill" data-ch-preset="dot" type="button" data-i18n="ch_dot">Точка</button>
+                      <button class="tiny-pill" data-ch-preset="t" type="button">T-Style</button>
+                    </div>
+                  </div>
+                  <div class="swatch-row" id="ch-color-swatches"></div>
+                </div>
+
+                <div class="insp-group">
+                  <div class="insp-head"><span data-i18n="ch_params">ГЕОМЕТРИЯ ПРИЦЕЛА</span></div>
+                  <div class="prop-table" id="crosshair-controls"></div>
+                </div>
+
+                <div class="insp-group">
+                  <div class="insp-head"><span data-i18n="aim_title">СЕНСА И СЕНСОР</span></div>
+                  <div class="prop-table" id="aim-controls"></div>
+                </div>
+              </aside>
+            </div>
+          </div>
+
+          <!-- STUDIO 02: VIEWMODEL & HUD -->
+          <div class="studio-pane" id="pane-viewmodel">
+            <div class="studio-split">
+              <div class="viewport-pane">
+                <div class="vf-toolbar">
+                  <div class="map-pills" id="vm-scene-switcher">
+                    <button class="v-pill active" data-vmscene="inferno" type="button">Inferno</button>
+                    <button class="v-pill" data-vmscene="mirage" type="button">Mirage</button>
+                    <button class="v-pill" data-vmscene="dust2" type="button">Dust 2</button>
+                    <button class="v-pill" data-vmscene="nuke" type="button">Nuke</button>
+                    <button class="v-pill" data-vmscene="cache" type="button">Cache</button>
+                  </div>
+                  <div class="map-pills" id="vm-weapon-switcher">
+                    <button class="v-pill active" data-weapon="ak47" type="button">AK-47</button>
+                    <button class="v-pill" data-weapon="deagle" type="button">Deagle</button>
+                    <button class="v-pill" data-weapon="karambit" type="button">Karambit</button>
+                  </div>
+                  <div class="map-pills">
+                    <button class="v-pill" id="btn-vm-bob" type="button" data-i18n="vm_bob_sim">Тест бега (Bob)</button>
+                    <button class="v-pill active" data-aspect="16:9" type="button">16:9</button>
+                    <button class="v-pill" data-aspect="16:10s" type="button">16:10</button>
+                    <button class="v-pill" data-aspect="4:3s" type="button">4:3 Stretch</button>
+                    <button class="v-pill" data-aspect="4:3b" type="button">4:3 Bars</button>
+                  </div>
+                </div>
+
+                <div class="viewport-frame">
+                  <canvas id="viewmodel-canvas" width="1920" height="1080"></canvas>
+                </div>
+
+                <div class="under-viewport">
+                  <div class="vm-action-bar">
+                    <div class="vf-sim-group">
+                      <button class="flat-btn amber" data-vm-preset="comp" type="button" data-i18n="vm_comp">Киберспорт (FOV 68)</button>
+                      <button class="flat-btn" data-vm-preset="classic" type="button">Classic Valve</button>
+                      <button class="flat-btn" data-vm-preset="quake" type="button">Quake Center</button>
+                      <button class="flat-btn mint" data-vm-preset="left" type="button" data-i18n="vm_left">Левая / Правая</button>
+                    </div>
+                    <span class="muted-small" id="vm-live-spec">FOV 68 · X +2.5 · Y 0.0 · Z -1.5 · R · 16:9</span>
+                  </div>
+
+                  <div class="hud-color-strip">
+                    <span class="sc-tag cobalt" data-i18n="hud_tint">ЦВЕТ HUD</span>
+                    <div class="swatch-row compact" id="hud-swatches"></div>
+                  </div>
+
+                  <div class="vm-telemetry-cards">
+                    <div class="vmt-item">
+                      <small>FOV & CLEARANCE</small>
+                      <strong>FOV 68 + X 2.5 / Z -1.5</strong>
+                      <span class="muted-small" data-i18n="vm_tip_fov">Максимум обзора по краям при удержании углов</span>
+                    </div>
+                    <div class="vmt-item">
+                      <small>RADAR VISIBILITY</small>
+                      <strong>cl_radar_scale 0.35–0.45</strong>
+                      <span class="muted-small" data-i18n="vm_tip_rad">Показывает всю карту для мгновенной ротации</span>
+                    </div>
+                    <div class="vmt-item">
+                      <small>ASPECT RATIO</small>
+                      <strong>16:9 vs 4:3 Stretched</strong>
+                      <span class="muted-small" data-i18n="vm_tip_asp">4:3 растягивает модельки целей горизонтально</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="inspector-pane">
+                <div class="insp-group">
+                  <div class="insp-head"><span data-i18n="vm_controls">ГЕОМЕТРИЯ РУК</span></div>
+                  <div class="prop-table" id="viewmodel-controls"></div>
+                </div>
+                <div class="insp-group">
+                  <div class="insp-head"><span data-i18n="hud_controls">РАДАР И ИНТЕРФЕЙС</span></div>
+                  <div class="prop-table" id="hud-controls"></div>
+                </div>
+              </aside>
+            </div>
+          </div>
+
+          <!-- STUDIO 03: KEYMATRIX & MACROS -->
+          <div class="studio-pane scrollable-pane" id="pane-keymatrix">
+            <div class="km-shell">
+              <div class="km-head-bar">
+                <span class="insp-label" data-i18n="km_title">ИНТЕРАКТИВНАЯ КАРТА КЛАВИШ И МЫШИ</span>
+                <div class="km-legend">
+                  <span class="leg"><i style="background:#ECEEF0"></i><span data-i18n="cat_move">Движение</span></span>
+                  <span class="leg"><i style="background:#4CA3FF"></i><span data-i18n="cat_combat">Оружие</span></span>
+                  <span class="leg"><i style="background:#FF8C2A"></i><span data-i18n="cat_nade">Гранаты</span></span>
+                  <span class="leg"><i style="background:#2CE59B"></i><span data-i18n="cat_buy">Закуп / UI</span></span>
+                  <span class="leg"><i style="background:#A87BFF"></i><span data-i18n="cat_alias">Алиасы</span></span>
+                </div>
+              </div>
+
+              <div class="keyboard-stage" id="keyboard-stage"></div>
+
+              <div class="km-bottom-split">
+                <div class="km-col">
+                  <div class="insp-head">
+                    <span>KEY INSPECTOR · <strong id="selected-key-badge" class="c-amber">SPACE</strong></span>
+                    <button class="tiny-pill" id="btn-listen-key" type="button" data-i18n="listen_key">Нажать клавишу…</button>
+                  </div>
+                  <div class="bind-row">
+                    <input id="bind-cmd-input" type="text" spellcheck="false" placeholder="+jump / buy ak47; ..." />
+                    <button class="flat-btn mint" id="btn-apply-bind" type="button" data-i18n="apply">Назначить</button>
+                    <button class="flat-btn danger" id="btn-unbind-key" type="button" data-i18n="unbind">Снять</button>
+                  </div>
+                  <div class="quick-bind-chips" id="quick-bind-chips"></div>
+
+                  <div class="insp-head" style="margin-top:16px">
+                    <span data-i18n="buy_gen">КОНСТРУКТОР ЗАКУПА</span>
+                  </div>
+                  <div class="buy-grid" id="buy-grid"></div>
+                </div>
+
+                <div class="km-col">
+                  <div class="insp-head"><span data-i18n="macros_title">БЫСТРЫЕ МАКРОСЫ И ALIAS</span></div>
+                  <div class="macros-list" id="macros-list"></div>
+
+                  <div class="insp-head" style="margin-top:16px"><span data-i18n="active_aliases">АКТИВНЫЕ ALIAS В ФАЙЛЕ</span></div>
+                  <div class="aliases-table" id="aliases-table"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STUDIO 04: ENGINE, NETCODE & AUDIO -->
+          <div class="studio-pane scrollable-pane" id="pane-engine">
+            <div class="engine-split">
+              <div class="engine-pane-col">
+                <div class="insp-head">
+                  <span data-i18n="net_title">СЕТЕВОЙ СТЕК И ПАКЕТЫ</span>
+                  <div class="shape-actions">
+                    <button class="tiny-pill active" id="btn-tick-128" type="button">128 TICK</button>
+                    <button class="tiny-pill" id="btn-tick-64" type="button">64 TICK</button>
+                  </div>
+                </div>
+
+                <div class="oscilloscope-well">
+                  <canvas id="net-osc-canvas" width="520" height="86"></canvas>
+                  <div class="osc-stats">
+                    <div><small>INTERP</small><strong id="net-interp-ms" class="c-cobalt">7.8 ms</strong></div>
+                    <div><small>RATE</small><strong id="net-mbps" class="c-mint">6.29 Mbps</strong></div>
+                    <div><small>TICK</small><strong id="net-tick-budget" class="c-amber">7.81 ms</strong></div>
+                  </div>
+                </div>
+
+                <div class="prop-table" id="netcode-controls"></div>
+
+                <div class="insp-head" style="margin-top:18px">
+                  <span data-i18n="eng_title">ДВИЖОК, FPS И NET_GRAPH</span>
+                </div>
+                <div class="prop-table" id="engine-controls"></div>
+              </div>
+
+              <div class="engine-pane-col">
+                <div class="insp-head"><span data-i18n="audio_title">ПРОСТРАНСТВЕННЫЙ ЗВУК</span></div>
+                <div class="audio-polar-well">
+                  <svg id="audio-polar-svg" viewBox="0 0 260 130" width="240" height="120"></svg>
+                  <div class="audio-polar-stats">
+                    <div><span class="k">BUFFER</span><strong id="audio-buffer-ms">25.0 ms</strong></div>
+                    <div><span class="k">FRONT</span><strong id="audio-front-deg">45°</strong></div>
+                    <div><span class="k">REAR</span><strong id="audio-rear-deg">90°</strong></div>
+                  </div>
+                </div>
+                <div class="prop-table" id="audio-controls"></div>
+
+                <div class="insp-head" style="margin-top:18px">
+                  <span data-i18n="launch_title">ПАРАМЕТРЫ ЗАПУСКА STEAM</span>
+                  <button class="tiny-pill" id="btn-copy-launch" type="button" data-i18n="copy_launch">Копировать</button>
+                </div>
+                <div class="launch-output" id="launch-output">-novid -tickrate 128 +exec autoexec.cfg -nojoy</div>
+                <div class="launch-flags" id="launch-flags"></div>
+
+                <div class="netcon-panel">
+                  <div class="insp-head" style="margin-top:14px">
+                    <span data-i18n="netcon_title">LIVE МОСТ С CS:GO (-netconport)</span>
+                    <span class="muted-small" id="netcon-panel-state">127.0.0.1:2121</span>
+                  </div>
+                  <div class="netcon-row">
+                    <input type="number" id="netcon-port-input" min="1" max="65535" value="2121" />
+                    <button class="flat-btn" id="btn-netcon-test" type="button" data-i18n="netcon_test">Проверить</button>
+                    <button class="flat-btn amber" id="btn-netcon-push-all" type="button" data-i18n="netcon_push_all">Отправить в игру</button>
+                    <label class="tiny-check">
+                      <input type="checkbox" id="chk-live-autopush" />
+                      <span data-i18n="netcon_auto">Авто-синк ползунков</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- VIDEO.TXT GRAPHICS VDF EDITOR -->
+            <div class="video-editor-panel">
+              <div class="video-editor-head">
+                <div>
+                  <span class="insp-label">SOURCE // VIDEO.TXT</span>
+                  <div class="video-target-line">
+                    <select id="video-target-select"></select>
+                    <span class="muted-small" id="video-status-badge">—</span>
+                  </div>
+                </div>
+                <div class="shape-actions">
+                  <button class="tiny-pill" data-video-preset="pro_comp" type="button">Pro 4:3 Stretch</button>
+                  <button class="tiny-pill" data-video-preset="max_fps" type="button">Max FPS</button>
+                  <button class="tiny-pill" data-video-preset="native_1080" type="button">16:9 1080p</button>
+                  <button class="save-cta" id="btn-save-video" type="button" data-i18n="save_video_btn">Сохранить video.txt</button>
+                </div>
+              </div>
+              <div class="video-grid-cols" id="video-controls"></div>
+            </div>
+          </div>
+
+          <!-- STUDIO 05: PRO ARCHIVE & TEMPLATES -->
+          <div class="studio-pane scrollable-pane" id="pane-archive">
+            <div class="archive-shell">
+              <div class="archive-bar">
+                <div>
+                  <div class="insp-label" data-i18n="merge_title">УМНОЕ ПРИМЕНЕНИЕ ПРОФИЛЕЙ</div>
+                  <p class="muted-small" data-i18n="merge_desc">Выберите, какие блоки загружать из профиля, чтобы не затереть вашу чувствительность мыши или бинды.</p>
+                </div>
+                <div class="depth-switch" id="merge-scope">
+                  <button class="depth-btn active" data-scope="crosshair_vm" type="button" data-i18n="scope_ch_vm">Прицел + Руки</button>
+                  <button class="depth-btn" data-scope="crosshair" type="button" data-i18n="scope_ch">Только Прицел</button>
+                  <button class="depth-btn" data-scope="all" type="button" data-i18n="scope_all">Весь конфиг</button>
+                </div>
+              </div>
+
+              <div class="insp-head" style="margin-top:16px"><span data-i18n="pro_roster">КОНФИГИ КИБЕРСПОРТСМЕНОВ</span></div>
+              <div class="pro-grid" id="pro-grid"></div>
+
+              <div class="insp-head" style="margin-top:20px"><span data-i18n="recipes_title">ГОТОВЫЕ ШАБЛОНЫ ПОД ЗАДАЧИ</span></div>
+              <div class="pro-grid" id="recipes-grid"></div>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- RESIZER -->
+        <div class="resizer" id="pane-resizer"></div>
+
+        <!-- RIGHT COLLAPSIBLE CFG STUDIO -->
+        <aside class="code-drawer" id="code-studio">
+          <div class="drawer-head">
+            <div class="depth-switch" id="code-view-switch">
+              <button class="depth-btn active" data-codeview="code" type="button">CODE</button>
+              <button class="depth-btn" data-codeview="diff" type="button">DIFF <span id="diff-badge" class="c-amber">0</span></button>
+            </div>
+            <div class="drawer-actions">
+              <select id="serialize-mode" class="drawer-select">
+                <option value="organized" data-i18n="ser_organized">Чистая структура</option>
+                <option value="patch" data-i18n="ser_patch">Сохранить порядок</option>
+              </select>
+              <button class="flat-btn" id="btn-copy-cfg" type="button" data-i18n="copy">Копия</button>
+            </div>
+          </div>
+
+          <div class="drawer-body" id="code-view-panel">
+            <div class="code-editor-wrap">
+              <pre class="code-highlight" id="code-highlight" aria-hidden="true"></pre>
+              <textarea id="raw-cfg-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+            </div>
+          </div>
+
+          <div class="drawer-body hidden" id="diff-view-panel">
+            <div class="diff-view" id="diff-view"></div>
+          </div>
+
+          <div class="drawer-foot">
+            <label class="hw-toggle">
+              <input type="checkbox" id="chk-host-writeconfig" checked />
+              <span>host_writeconfig</span>
+            </label>
+            <div class="code-stats">
+              <span id="code-lines-count">0 lines</span>
+              <span class="sync-pill" id="sync-status">SYNCED</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- BOTTOM TELEMETRY & COPYRIGHT BAR -->
+      <footer class="bottom-bar">
+        <span class="bb-path" id="active-file-path-bar">autoexec.cfg</span>
+        <span class="bb-copy">&copy; 2026. Mao Novikov. All rights reserved.</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <div class="modal-backdrop hidden" id="modal-files">
+    <div class="modal-panel wide">
+      <div class="modal-head">
+        <div>
+          <span class="insp-label">STEAM // APP 730</span>
+          <h3 data-i18n="files_title">АККАУНТЫ STEAM И ФАЙЛЫ .CFG</h3>
+        </div>
+        <div class="modal-actions">
+          <button class="flat-btn" id="btn-rescan-steam" type="button" data-i18n="rescan">Обновить</button>
+          <button class="flat-btn" id="btn-pick-file" type="button" data-i18n="pick_file">Открыть файл…</button>
+          <button class="flat-btn" id="btn-save-as" type="button" data-i18n="save_as">Сохранить как…</button>
+          <button class="flat-btn" id="btn-open-explorer" type="button" data-i18n="open_folder">Папка</button>
+          <button class="close-x" data-close="modal-files" type="button">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" id="steam-discovery-body"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-diag">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <span class="insp-label">LINTER</span>
+          <h3 data-i18n="diag_title">ДИАГНОСТИКА КОНФИГА</h3>
+        </div>
+        <button class="close-x" data-close="modal-diag" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="diag-body"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-backups">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <span class="insp-label">SNAPSHOTS</span>
+          <h3 data-i18n="backups_title">РЕЗЕРВНЫЕ КОПИИ</h3>
+        </div>
+        <button class="close-x" data-close="modal-backups" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="backups-body"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-save-confirm">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <span class="insp-label">WRITE CONFIRMATION</span>
+          <h3 data-i18n="confirm_save_title">ПОДТВЕРЖДЕНИЕ ЗАПИСИ ФАЙЛА</h3>
+        </div>
+        <button class="close-x" data-close="modal-save-confirm" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="confirm-target-box">
+          <span class="muted-small" data-i18n="target_file">Целевой файл:</span>
+          <code id="confirm-save-path">autoexec.cfg</code>
+          <div id="confirm-save-diff" class="confirm-diff-summary"></div>
+        </div>
+        <div class="confirm-checks">
+          <label class="tiny-check">
+            <input type="checkbox" id="chk-confirm-backup" checked />
+            <span data-i18n="confirm_create_backup">Создать автоматическую резервную копию перед перезаписью</span>
+          </label>
+          <label class="tiny-check hidden" id="wrap-confirm-netcon">
+            <input type="checkbox" id="chk-confirm-netcon" />
+            <span data-i18n="confirm_live_push">Сразу применить настройки в запущенной CS:GO (-netconport)</span>
+          </label>
+        </div>
+        <div class="confirm-actions">
+          <button class="flat-btn" data-close="modal-save-confirm" type="button" data-i18n="cancel">Отмена</button>
+          <button class="save-cta dirty" id="btn-confirm-save" type="button" data-i18n="confirm_write">Подтвердить и сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-backup-consent">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <span class="insp-label">SAFETY &amp; TELEMETRY</span>
+          <h3 data-i18n="consent_title">АВТОМАТИЧЕСКИЕ РЕЗЕРВНЫЕ КОПИИ</h3>
+        </div>
+        <button class="close-x" data-close="modal-backup-consent" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="consent-desc" data-i18n="consent_desc">Разрешить CALIBRE // 730 автоматически создавать резервную копию исходного .cfg и video.txt в ~/.calibre730/backups перед каждым подтверждённым сохранением?</p>
+        <div class="confirm-checks">
+          <label class="tiny-check">
+            <input type="checkbox" id="chk-pref-notify" checked />
+            <span data-i18n="pref_notify_label">Включить всплывающие уведомления о бэкапах, сохранениях и live-синке</span>
+          </label>
+        </div>
+        <div class="confirm-actions">
+          <button class="flat-btn" id="btn-consent-deny" type="button" data-i18n="consent_manual">Спрашивать вручную</button>
+          <button class="save-cta dirty" id="btn-consent-allow" type="button" data-i18n="consent_allow">Разрешить авто-бэкапы и уведомления</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-card-preview">
+    <div class="modal-panel wide">
+      <div class="modal-head">
+        <div>
+          <span class="insp-label">EXPORT PROFILE CARD // 1200×630 PNG</span>
+          <h3 data-i18n="card_title">КАРТОЧКА ПРОФИЛЯ (PNG)</h3>
+        </div>
+        <div class="modal-actions">
+          <button class="flat-btn" id="btn-card-copy" type="button" data-i18n="card_copy">Копировать PNG</button>
+          <button class="save-cta dirty" id="btn-card-save" type="button" data-i18n="card_save">Сохранить PNG…</button>
+          <button class="close-x" data-close="modal-card-preview" type="button">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="card-preview-wrap">
+          <img id="card-preview-img" alt="CALIBRE // 730 Config Card Preview" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-cmd">
+    <div class="cmd-panel">
+      <div class="cmd-input-wrap">
+        <span class="c-amber" style="font-family:var(--font-mono);font-size:11px;font-weight:700">CMD</span>
+        <input id="cmd-search" type="text" placeholder="Search CVar, pro preset, bind, or action…" autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <div class="cmd-results" id="cmd-results"></div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <script src="/i18n.js"></script>
+  <script src="/sharecode.js"></script>
+  <script src="/crosshair_canvas.js"></script>
+  <script src="/viewmodel_stage.js"></script>
+  <script src="/keyboard_svg.js"></script>
+  <script src="/card_exporter.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

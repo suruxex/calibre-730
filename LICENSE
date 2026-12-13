@@ -1,0 +1,27 @@
+CALIBRE // 730 — Proprietary Source-Available License
+Copyright (c) 2026 Mao Novikov (https://github.com/suruxex/calibre-730).
+All rights reserved.
+
+1. Permitted Personal Use & Inspection
+You are permitted to view this source code publicly on GitHub and download
+official releases exclusively for personal, non-commercial use in configuring
+your own Counter-Strike: Global Offensive (appId 730) client.
+
+2. Prohibited Actions
+Without explicit prior written permission from the copyright holder (Mao Novikov),
+you may NOT:
+  - Copy, fork, mirror, or redistribute the source code, UI assets, extracted
+    sprites, or compiled binaries (`CALIBRE.exe`) in whole or in part;
+  - Modify, rebrand, remove copyright notices, or publish derivative works under
+    another name or repository;
+  - Sell, sublicense, bundle inside paid/ad-supported packages, or use any part
+    of this software for commercial gain.
+
+3. Verification & Authenticity
+Official binaries are distributed solely via GitHub Releases of
+https://github.com/suruxex/calibre-730 with published SHA-256 checksums
+(`SHA256SUMS.txt`). Any third-party repack or mirror is unauthorized.
+
+4. Disclaimer
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. THE AUTHOR IS NOT AFFILIATED WITH VALVE CORPORATION.
