@@ -51,6 +51,7 @@
     dirty: false,
 
     cvars: {},
+    initialCrosshairCvars: {},
     binds: {},
     aliases: {},
     customLines: [],
@@ -61,6 +62,7 @@
     mouseDpi: 800,
     simFiring: false,
     simMoving: false,
+    viewMode: "panorama",
 
     preferences: { auto_backup_consent: "unset", notifications_enabled: true, netcon_port: 2121 },
     netconConnected: false,
@@ -128,6 +130,7 @@
     renderDiagnosticsModal();
     updateVmLiveSpec();
     updateNetconBadge();
+    if (typeof syncCrosshairViewportUI === "function") syncCrosshairViewportUI();
   }
 
   function setMode(mode) {
@@ -151,6 +154,8 @@
     state.dirty = isDirty;
     $("#dirty-dot").classList.toggle("dirty", isDirty);
     $("#btn-save").classList.toggle("dirty", isDirty);
+    const revBtn = $("#btn-revert");
+    if (revBtn) revBtn.classList.toggle("hidden", !(state.bufferRawText !== state.diskRawText && !state.isVirtual));
     $("#active-file-name").textContent = state.activeFileName || "autoexec.cfg";
     let origin = "LOCAL";
     if (state.activeFilePath.toLowerCase().includes("userdata")) origin = "STEAM USER";
@@ -170,7 +175,7 @@
 
   function setCvarValue(name, value, skipSerialize = false) {
     state.cvars[name] = String(value);
-    if (name.startsWith("cl_crosshair") && viewfinder) {
+    if ((name.startsWith("cl_crosshair") || name === "cl_fixedcrosshairgap") && viewfinder) {
       viewfinder.setState(buildEffectiveCvars());
       if (vmStage) vmStage.setState(buildEffectiveCvars());
       syncShareCodeField();
@@ -183,7 +188,7 @@
     if (!skipSerialize && state.netconConnected && state.netconAutoPush) {
       queueNetconCvarPush(name, value);
     }
-    if (name === "sensitivity" || name === "zoom_sensitivity_ratio_mouse") {
+    if (["m_yaw", "sensitivity", "zoom_sensitivity_ratio_mouse"].includes(name)) {
       updateBallisticsUI();
     }
     if (["rate", "cl_updaterate", "cl_cmdrate", "cl_interp_ratio", "cl_interp"].includes(name)) {
@@ -214,23 +219,90 @@
   function updateCrosshairBadge() {
     const st = parseInt(getCvarValue("cl_crosshairstyle"), 10);
     const names = {
-      0: "STYLE 0 · DEFAULT DYNAMIC",
-      1: "STYLE 1 · DEFAULT STATIC",
-      2: "STYLE 2 · CLASSIC SPLIT",
-      3: "STYLE 3 · CLASSIC DYNAMIC",
-      4: "STYLE 4 · CLASSIC STATIC",
+      0: "STYLE 0 · DEFAULT",
+      1: "STYLE 1 · STATIC",
+      2: "STYLE 2 · SPLIT",
+      3: "STYLE 3 · DYNAMIC",
+      4: "STYLE 4 · STATIC",
       5: "STYLE 5 · HYBRID",
     };
-    $("#vf-style-badge").textContent = names[st] || `STYLE ${st}`;
+    const scaleTag = state.viewMode === "panorama" ? "1:1 1080p" : "16:9";
+    $("#vf-style-badge").textContent = `${names[st] || `STYLE ${st}`} · ${scaleTag}`;
+  }
+
+  let _lastMetricKey = "";
+  function updatePanoramaMetricsUI(m) {
+    if (!m) return;
+    const key = `${m.lenPx}|${m.thickPx}|${m.gapPx}|${m.outlinePx}|${m.style}`;
+    if (key === _lastMetricKey) return;
+    _lastMetricKey = key;
+    const lEl = $("#pm-len");
+    const tEl = $("#pm-thick");
+    const gEl = $("#pm-gap");
+    const oEl = $("#pm-outline");
+    if (lEl) lEl.textContent = `${m.lenPx} px`;
+    if (tEl) tEl.textContent = `${m.thickPx} px`;
+    if (gEl) gEl.textContent = `${m.gapPx} px`;
+    if (oEl) oEl.textContent = `${m.outlinePx} px`;
+  }
+
+  function syncCrosshairViewportUI() {
+    if (!viewfinder) return;
+    const isPano = state.viewMode === "panorama";
+    const frame = $("#reticle-viewport-frame");
+    if (frame) frame.classList.toggle("pano-mode", isPano);
+    const scopeRow = $("#pano-scope-row");
+    if (scopeRow) scopeRow.classList.toggle("hidden", !isPano);
+
+    $$("#view-mode-switcher .v-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.vmode === state.viewMode);
+    });
+    $$("#map-switcher .v-pill.full-only").forEach((b) => {
+      b.classList.toggle("hidden", isPano);
+    });
+    $$("#map-switcher .v-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.map === viewfinder.map);
+    });
+
+    const loupe = $("#loupe-frame");
+    const slot = isPano ? $("#pano-loupe-slot") : $("#full-loupe-slot");
+    if (loupe && slot && loupe.parentElement !== slot) {
+      slot.appendChild(loupe);
+    }
+    const scLbl = $("#loupe-scale-label");
+    if (scLbl) scLbl.textContent = isPano ? "4×" : "2.5×";
+    const btnLoupe = $("#btn-loupe");
+    if (btnLoupe) btnLoupe.textContent = isPano ? "4× Loupe" : "2.5× Loupe";
+
+    const cap = $("#pano-scene-caption");
+    if (cap && isPano) {
+      const info = viewfinder.getPanoramaInfo();
+      const mapCode = info.key === "office" ? "CS_OFFICE" : `DE_${info.key.toUpperCase()}`;
+      cap.textContent = `CS:GO LEGACY PANORAMA · ${mapCode} (-${info.left} / -${info.top})`;
+    }
+
+    const mvBtn = $("#btn-cycle-move");
+    if (mvBtn) {
+      const mMap = {
+        stationary: "move_stationary",
+        walk: "move_walk",
+        run: "move_run",
+        crouch: "move_crouch",
+      };
+      mvBtn.textContent = t(mMap[viewfinder.moveState] || "move_stationary");
+      mvBtn.classList.toggle("active", viewfinder.moveState !== "stationary");
+    }
+    updateCrosshairBadge();
   }
 
   function updateBallisticsUI() {
     const sens = parseFloat(getCvarValue("sensitivity")) || 1.8;
     const zoom = parseFloat(getCvarValue("zoom_sensitivity_ratio_mouse")) || 1.0;
+    const yaw = Math.max(0.005, parseFloat(getCvarValue("m_yaw")) || 0.022);
     const dpi = Math.max(100, parseFloat(state.mouseDpi) || 800);
     const edpi = Math.round(dpi * sens);
     const zoomEdpi = Math.round(edpi * zoom);
-    const in360 = 360 / (0.022 * edpi);
+    const in360 = 360 / (yaw * edpi);
     const cm360 = in360 * 2.54;
 
     $("#calc-edpi").textContent = String(edpi);
@@ -256,6 +328,8 @@
     $("#net-interp-ms").textContent = `${interpMs.toFixed(1)} ms`;
     $("#net-mbps").textContent = `${mbps.toFixed(2)} Mbps`;
     $("#net-tick-budget").textContent = `${tickBudget.toFixed(2)} ms`;
+    $("#btn-tick-128")?.classList.toggle("active", updaterate >= 100);
+    $("#btn-tick-64")?.classList.toggle("active", updaterate < 100);
   }
 
   function startOscilloscopeLoop() {
@@ -699,7 +773,8 @@
 
       toggle.addEventListener("click", () => {
         const turnOn = !toggle.classList.contains("on");
-        const targetKey = keyInput.value.trim() || macro.defaultKey;
+        const normKey = window.CalibreKeyMatrix.normalizeSourceKey;
+        const targetKey = normKey(keyInput.value.trim() || macro.defaultKey);
         if (turnOn) {
           Object.assign(state.aliases, macro.aliases);
           state.binds[targetKey] = macro.bindCmd;
@@ -716,7 +791,7 @@
 
       keyInput.addEventListener("change", () => {
         if (!toggle.classList.contains("on")) return;
-        const nextKey = keyInput.value.trim();
+        const nextKey = window.CalibreKeyMatrix.normalizeSourceKey(keyInput.value.trim());
         if (!nextKey) return;
         for (const [k, v] of Object.entries(state.binds)) {
           if (v === macro.bindCmd) delete state.binds[k];
@@ -1024,6 +1099,12 @@
     state.isVirtual = Boolean(filePayload.is_virtual);
     state.diskRawText = filePayload.raw_text;
     state.cvars = filePayload.parsed.cvars || {};
+    state.initialCrosshairCvars = {};
+    for (const [k, v] of Object.entries(state.cvars)) {
+      if (k.startsWith("cl_crosshair") || k === "cl_fixedcrosshairgap") {
+        state.initialCrosshairCvars[k] = v;
+      }
+    }
     state.binds = filePayload.parsed.binds || {};
     state.aliases = filePayload.parsed.aliases || {};
     state.customLines = filePayload.parsed.custom_lines || [];
@@ -1098,6 +1179,33 @@
     addGroup("CALIBRE Local Configs", env.local_configs_dir, env.local_files || [], true);
   }
 
+  function applyDiagnosticFix(diag) {
+    const code = diag.code;
+    if (code === "RAWINPUT_OFF") setCvarValue("m_rawinput", "1", true);
+    else if (code === "MOUSE_ACCEL_ON") setCvarValue("m_customaccel", "0", true);
+    else if (code === "LOW_RATE") setCvarValue("rate", "786432", true);
+    else if (code === "VIEWMODEL_PRESETPOS_LOCKED") setCvarValue("viewmodel_presetpos", "0", true);
+    else if (code === "NO_HOST_WRITECONFIG") {
+      state.ensureHostWriteconfig = true;
+      $("#chk-host-writeconfig").checked = true;
+    } else if (code === "WHEEL_SCROLL_WEAPON" && diag.key) {
+      state.binds[diag.key] = "+jump";
+      renderKeyboardMatrix();
+    } else if (code === "MISSING_ALIAS" && diag.key) {
+      const cmd = (state.binds[diag.key] || "").toLowerCase();
+      if (cmd.includes("jumpthrow")) Object.assign(state.aliases, { "+jumpthrow": "+jump;-attack;-attack2", "-jumpthrow": "-jump" });
+      else if (cmd.includes("cjump")) Object.assign(state.aliases, { "+cjump": "+jump; +duck", "-cjump": "-jump; -duck" });
+      else if (cmd.includes("knife")) Object.assign(state.aliases, { "+knife": "slot3", "-knife": "lastinv" });
+      else delete state.binds[diag.key];
+      renderMacrosAndAliases();
+      renderKeyboardMatrix();
+    }
+    renderAllControls();
+    scheduleSerialize();
+    setTimeout(() => renderDiagnosticsModal(), 180);
+    toast(`${t("fixed_ok")}: ${code}`, "info");
+  }
+
   function renderDiagnosticsModal() {
     const body = $("#diag-body");
     if (!body) return;
@@ -1106,10 +1214,21 @@
       body.innerHTML = `<div class="muted-small">${t("no_issues")}</div>`;
       return;
     }
+    const fixableCodes = new Set(["RAWINPUT_OFF", "MOUSE_ACCEL_ON", "LOW_RATE", "NO_HOST_WRITECONFIG", "VIEWMODEL_PRESETPOS_LOCKED", "WHEEL_SCROLL_WEAPON", "MISSING_ALIAS"]);
     for (const d of state.diagnostics) {
       const el = document.createElement("div");
       el.className = `diag-item ${d.severity}`;
-      el.innerHTML = `<strong>${d.severity.toUpperCase()} · ${d.code}</strong><p>${escapeHtml(state.lang === "ru" ? d.message_ru : d.message_en)}</p>`;
+      const info = document.createElement("div");
+      info.innerHTML = `<strong>${d.severity.toUpperCase()} · ${d.code}</strong><p>${escapeHtml(state.lang === "ru" ? d.message_ru : d.message_en)}</p>`;
+      el.appendChild(info);
+      if (fixableCodes.has(d.code)) {
+        const fixBtn = document.createElement("button");
+        fixBtn.type = "button";
+        fixBtn.className = "flat-btn mint";
+        fixBtn.textContent = t("fix_btn");
+        fixBtn.addEventListener("click", () => applyDiagnosticFix(d));
+        el.appendChild(fixBtn);
+      }
       body.appendChild(el);
     }
   }
@@ -1122,28 +1241,43 @@
       return;
     }
     for (const b of state.backups) {
+      const isVideo = b.kind === "video" || String(b.name || "").toLowerCase().endsWith(".txt");
+      const badgeCls = isVideo ? "backup-kind video" : "backup-kind";
+      const badgeTxt = isVideo ? "VIDEO.TXT" : "CFG";
       const row = document.createElement("div");
       row.className = "backup-row";
       row.innerHTML = `
         <div>
+          <span class="${badgeCls}">${badgeTxt}</span>
           <strong style="font-family:var(--font-mono);font-size:11px">${escapeHtml(b.name)}</strong>
           <div class="muted-small">${b.timestamp_str} · ${b.size} bytes</div>
         </div>
         <button type="button" class="flat-btn amber">${t("restore")}</button>
       `;
       row.querySelector("button").addEventListener("click", async () => {
+        const target = isVideo ? state.video.path : state.activeFilePath;
         const res = await api("/api/restore", {
           backup_path: b.path,
-          target_path: state.activeFilePath,
+          target_path: target,
+          create_backup: state.preferences.auto_backup_consent === "granted",
         });
-        applyLoadedFile({
-          path: state.activeFilePath,
-          name: state.activeFileName,
-          is_virtual: false,
-          raw_text: res.raw_text,
-          parsed: res.parsed,
-        });
+        if (res.kind === "video" || isVideo) {
+          state.video.exists = true;
+          state.video.raw_text = res.raw_text;
+          state.video.original_raw = res.raw_text;
+          state.video.values = res.values || state.video.values;
+          renderVideoEditor();
+        } else {
+          applyLoadedFile({
+            path: state.activeFilePath,
+            name: state.activeFileName,
+            is_virtual: false,
+            raw_text: res.raw_text,
+            parsed: res.parsed,
+          });
+        }
         state.backups = res.backups || [];
+        state.environment = res.environment || state.environment;
         renderBackupsModal();
         closeModal("modal-backups");
         toast(`Restored ${b.name}`);
@@ -1188,13 +1322,39 @@
   function updateVmLiveSpec() {
     const el = $("#vm-live-spec");
     if (!el || !vmStage) return;
-    const fov = getCvarValue("viewmodel_fov") || "68";
-    const x = getCvarValue("viewmodel_offset_x") || "2.5";
-    const y = getCvarValue("viewmodel_offset_y") || "0.0";
-    const z = getCvarValue("viewmodel_offset_z") || "-1.5";
+    const preset = parseInt(getCvarValue("viewmodel_presetpos") || "0", 10);
+    const eff = vmStage._resolveEffectiveViewmodel ? vmStage._resolveEffectiveViewmodel() : {
+      fov: getCvarValue("viewmodel_fov") || "68",
+      ox: getCvarValue("viewmodel_offset_x") || "2.5",
+      oy: getCvarValue("viewmodel_offset_y") || "0.0",
+      oz: getCvarValue("viewmodel_offset_z") || "-1.5",
+      preset,
+    };
     const hand = parseInt(getCvarValue("cl_righthand") || "1", 10) !== 0 ? "R" : "L";
-    const wName = vmStage.weapon === "deagle" ? "DEAGLE" : vmStage.weapon === "karambit" ? "KARAMBIT" : "AK-47";
-    el.textContent = `${wName} · FOV ${fov} · X ${x} · Y ${y} · Z ${z} · ${hand} · ${vmStage.aspect}`;
+    const wNames = { ak47: "AK-47", awp: "AWP", deagle: "DEAGLE", karambit: "KARAMBIT", knife: vmStage.team === "t" ? "T KNIFE" : "CT KNIFE" };
+    const wName = wNames[vmStage.weapon] || "AK-47";
+    const teamTag = vmStage.team === "t" ? "T PHOENIX" : "CT SAS";
+    el.textContent = `${wName} · ${teamTag} · FOV ${eff.fov} · X ${eff.ox} · Y ${eff.oy} · Z ${eff.oz} · ${hand} · ${vmStage.aspect}`;
+
+    const presetNames = { 0: "Custom", 1: "Desktop (1)", 2: "Couch (2)", 3: "Classic (3)" };
+    const gEl = $("#vmt-geom-val");
+    if (gEl) gEl.textContent = `FOV ${eff.fov}° · ${hand} · ${presetNames[preset] || `Preset ${preset}`}`;
+    const rEl = $("#vmt-radar-val");
+    if (rEl) rEl.textContent = `Zoom ${getCvarValue("cl_radar_scale") || "0.4"} · HUD ${getCvarValue("cl_hud_radar_scale") || "1.1"}`;
+    const aEl = $("#vmt-aspect-val");
+    if (aEl) {
+      const lblMap = { "16:9": "16:9 Native · 1.00×", "16:10s": "16:10 Stretch · 1.11×", "4:3s": "4:3 Stretch · 1.33×", "4:3b": "4:3 Black Bars · 1.00×" };
+      aEl.textContent = lblMap[vmStage.aspect] || vmStage.aspect;
+    }
+    const hEl = $("#vmt-hud-val");
+    if (hEl) {
+      const hs = getCvarValue("hud_scaling") || "0.85";
+      const sx = Math.round(parseFloat(getCvarValue("safezonex") || "0.95") * 100);
+      const sy = Math.round(parseFloat(getCvarValue("safezoney") || "0.95") * 100);
+      hEl.textContent = `Scale ${hs} · Safe ${sx}%×${sy}%`;
+    }
+    const unlockBtn = $("#btn-vm-unlock-preset");
+    if (unlockBtn) unlockBtn.classList.toggle("hidden", preset === 0);
   }
 
   function updateNetconBadge() {
@@ -1431,10 +1591,16 @@
     }
   }
 
-  function requestSaveCfg() {
-    if (!state.activeFilePath) return;
-    state.pendingSave = { kind: "cfg", path: state.activeFilePath };
-    $("#confirm-save-path").textContent = state.activeFilePath;
+  function requestSaveCfg(overridePath = null, overrideName = null) {
+    const targetPath = overridePath || state.activeFilePath;
+    if (!targetPath) return;
+    state.pendingSave = {
+      kind: "cfg",
+      path: targetPath,
+      name: overrideName || state.activeFileName,
+      closeFilesModal: Boolean(overridePath),
+    };
+    $("#confirm-save-path").textContent = targetPath;
     const addN = lastDiff.added || 0;
     const remN = lastDiff.removed || 0;
     $("#confirm-save-diff").textContent =
@@ -1478,14 +1644,17 @@
     try {
       if (pending.kind === "cfg") {
         const res = await api("/api/save", {
-          path: state.activeFilePath,
+          path: pending.path,
           raw_text: state.bufferRawText,
           create_backup: createBackup,
         });
+        state.activeFilePath = pending.path;
+        state.activeFileName = pending.name || pending.path.split(/[\\/]/).pop();
         state.diskRawText = state.bufferRawText;
         state.isVirtual = false;
         state.backups = res.backups || [];
         state.environment = res.environment || state.environment;
+        if (pending.closeFilesModal) closeModal("modal-files");
         renderDiff({ changed: false, added: 0, removed: 0, lines: [] });
         updateDirtyUI();
         const backupNote = res.saved?.backup_created ? t("saved_ok") : t("saved_no_backup");
@@ -1543,28 +1712,89 @@
     });
     $("#btn-save").addEventListener("click", saveActiveFile);
 
-    // Viewfinder map pills & sim
-    $$("#map-switcher .v-pill").forEach((btn) =>
+    // Viewfinder mode, Panorama carousel & sim controls
+    $$("#view-mode-switcher .v-pill").forEach((btn) =>
       btn.addEventListener("click", () => {
-        $$("#map-switcher .v-pill").forEach((c) => c.classList.remove("active"));
-        btn.classList.add("active");
-        viewfinder.setMap(btn.dataset.map);
+        const nextMode = btn.dataset.vmode === "full" ? "full" : "panorama";
+        state.viewMode = nextMode;
+        viewfinder.setMode(nextMode);
+        syncCrosshairViewportUI();
       })
     );
+
+    $$("#map-switcher .v-pill").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const mapKey = btn.dataset.map;
+        const inPano = Boolean(window.PANORAMA_SCENES && window.PANORAMA_SCENES[mapKey]);
+        if (state.viewMode === "panorama" && !inPano) {
+          state.viewMode = "full";
+          viewfinder.setMode("full");
+        }
+        viewfinder.setMap(mapKey);
+        syncCrosshairViewportUI();
+      })
+    );
+
+    $("#btn-pano-prev").addEventListener("click", () => {
+      viewfinder.cyclePanoramaMap(-1);
+      syncCrosshairViewportUI();
+    });
+    $("#btn-pano-next").addEventListener("click", () => {
+      viewfinder.cyclePanoramaMap(1);
+      syncCrosshairViewportUI();
+    });
+    $("#btn-cycle-move").addEventListener("click", () => {
+      const next = viewfinder.cycleMoveState();
+      state.simMoving = next === "walk" || next === "run";
+      syncCrosshairViewportUI();
+    });
 
     const btnFire = $("#btn-sim-fire");
     btnFire.addEventListener("mousedown", () => { state.simFiring = true; viewfinder.setSim(true, state.simMoving); btnFire.classList.add("active"); });
     window.addEventListener("mouseup", () => { if (state.simFiring) { state.simFiring = false; viewfinder.setSim(false, state.simMoving); btnFire.classList.remove("active"); } });
-    $("#btn-sim-move").addEventListener("click", (e) => {
-      state.simMoving = !state.simMoving;
-      e.currentTarget.classList.toggle("active", state.simMoving);
-      viewfinder.setSim(state.simFiring, state.simMoving);
-    });
     $("#btn-reset-aim").addEventListener("click", () => viewfinder.resetAim());
     $("#btn-loupe").addEventListener("click", (e) => {
       viewfinder.showLoupe = !viewfinder.showLoupe;
       e.currentTarget.classList.toggle("active", viewfinder.showLoupe);
       $("#loupe-frame").classList.toggle("hidden", !viewfinder.showLoupe);
+    });
+
+    $("#btn-pano-share").addEventListener("click", async () => {
+      const inp = $("#sharecode-input");
+      const code = inp ? inp.value.trim() : "";
+      if (code) {
+        try { await navigator.clipboard.writeText(code); toast(`${t("copied_ok")}: ${code}`); } catch (_) {}
+      }
+      if (inp) { inp.focus(); inp.select(); }
+    });
+    $("#btn-pano-undo").addEventListener("click", () => {
+      for (const k of Object.keys(state.cvars)) {
+        if (k.startsWith("cl_crosshair") || k === "cl_fixedcrosshairgap") delete state.cvars[k];
+      }
+      Object.assign(state.cvars, state.initialCrosshairCvars || {});
+      renderAllControls();
+      scheduleSerialize();
+      toast(t("pano_undone"));
+    });
+    $("#btn-pano-reset").addEventListener("click", () => {
+      for (const k of Object.keys(state.cvars)) {
+        if (k.startsWith("cl_crosshair") || k === "cl_fixedcrosshairgap") delete state.cvars[k];
+      }
+      Object.assign(state.cvars, {
+        cl_crosshairstyle: "4",
+        cl_crosshaircolor: "1",
+        cl_crosshairsize: "2.0",
+        cl_crosshairthickness: "0.5",
+        cl_crosshairgap: "-3.0",
+        cl_crosshairdot: "0",
+        cl_crosshair_drawoutline: "0",
+        cl_crosshair_t: "0",
+        cl_crosshairusealpha: "1",
+        cl_crosshairalpha: "255",
+      });
+      renderAllControls();
+      scheduleSerialize();
+      toast(t("pano_reset_done"));
     });
 
     // Share code
@@ -1604,6 +1834,12 @@
       state.mouseDpi = parseFloat(e.target.value) || 800;
       updateBallisticsUI();
     });
+    $("#mouse-dpi").addEventListener("change", (e) => {
+      const dpiVal = Math.max(50, Math.min(32000, Math.round(parseFloat(e.target.value) || 800)));
+      state.mouseDpi = dpiVal;
+      updateBallisticsUI();
+      saveUserPreferences({ mouse_dpi: dpiVal });
+    });
 
     // Viewmodel Studio controls
     $$("#vm-scene-switcher .v-pill").forEach((btn) =>
@@ -1621,11 +1857,34 @@
         updateVmLiveSpec();
       })
     );
+    $$("#vm-team-switcher .v-pill").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        $$("#vm-team-switcher .v-pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        vmStage.setTeam(btn.dataset.team);
+        const kIcon = $("#vm-knife-pill-icon");
+        if (kIcon) kIcon.src = btn.dataset.team === "t" ? "/assets/hud/svg/knife_t.svg" : "/assets/hud/svg/knife.svg";
+        updateVmLiveSpec();
+      })
+    );
     $("#btn-vm-bob").addEventListener("click", (e) => {
       const next = !vmStage.bobActive;
       e.currentTarget.classList.toggle("active", next);
       vmStage.setBobSim(next);
     });
+    const vmFireBtn = $("#btn-vm-fire");
+    if (vmFireBtn) {
+      vmFireBtn.addEventListener("mousedown", () => { vmStage.setFireSim(true); vmFireBtn.classList.add("active"); });
+      window.addEventListener("mouseup", () => { if (vmStage.firing) { vmStage.setFireSim(false); vmFireBtn.classList.remove("active"); } });
+    }
+    const vmSafeBtn = $("#btn-vm-safezone");
+    if (vmSafeBtn) {
+      vmSafeBtn.addEventListener("click", (e) => {
+        const next = !vmStage.showSafezone;
+        e.currentTarget.classList.toggle("active", next);
+        vmStage.setSafezoneGuide(next);
+      });
+    }
     $$("[data-aspect]").forEach((btn) =>
       btn.addEventListener("click", () => {
         $$("[data-aspect]").forEach((b) => b.classList.remove("active"));
@@ -1638,7 +1897,9 @@
       btn.addEventListener("click", () => {
         const p = btn.dataset.vmPreset;
         if (p === "comp") Object.assign(state.cvars, { viewmodel_fov: "68", viewmodel_offset_x: "2.5", viewmodel_offset_y: "0.0", viewmodel_offset_z: "-1.5", viewmodel_presetpos: "0", cl_righthand: "1" });
-        else if (p === "classic") Object.assign(state.cvars, { viewmodel_fov: "60", viewmodel_offset_x: "1.0", viewmodel_offset_y: "1.0", viewmodel_offset_z: "-1.0", viewmodel_presetpos: "3", cl_righthand: "1" });
+        else if (p === "classic") Object.assign(state.cvars, { viewmodel_fov: "68", viewmodel_offset_x: "2.5", viewmodel_offset_y: "0.0", viewmodel_offset_z: "-1.5", viewmodel_presetpos: "3", cl_righthand: "1" });
+        else if (p === "desktop") Object.assign(state.cvars, { viewmodel_fov: "60", viewmodel_offset_x: "1.0", viewmodel_offset_y: "1.0", viewmodel_offset_z: "-1.0", viewmodel_presetpos: "1", cl_righthand: "1" });
+        else if (p === "couch") Object.assign(state.cvars, { viewmodel_fov: "54", viewmodel_offset_x: "0.0", viewmodel_offset_y: "0.0", viewmodel_offset_z: "0.0", viewmodel_presetpos: "2", cl_righthand: "1" });
         else if (p === "quake") Object.assign(state.cvars, { viewmodel_fov: "68", viewmodel_offset_x: "-2.0", viewmodel_offset_y: "2.0", viewmodel_offset_z: "-2.0", viewmodel_presetpos: "0" });
         else if (p === "left") Object.assign(state.cvars, { cl_righthand: getCvarValue("cl_righthand") === "1" ? "0" : "1" });
         renderAllControls();
@@ -1647,6 +1908,39 @@
         if (state.netconConnected && state.netconAutoPush) pushAllToNetcon();
       })
     );
+    $$("[data-hud-preset]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const hp = btn.dataset.hudPreset;
+        if (hp === "esea") {
+          Object.assign(state.cvars, {
+            hud_scaling: "0.85", cl_hud_color: "2", cl_hud_background_alpha: "0.5",
+            cl_hud_playercount_showcount: "1", cl_hud_playercount_pos: "0",
+            cl_hud_healthammo_style: "0", cl_showloadout: "1", cl_hud_bomb_under_radar: "1",
+            safezonex: "0.95", safezoney: "0.95", cl_radar_scale: "0.4", cl_hud_radar_scale: "1.15",
+            cl_radar_always_centered: "0", cl_radar_rotate: "1",
+          });
+        } else if (hp === "minimal") {
+          Object.assign(state.cvars, {
+            hud_scaling: "0.75", cl_hud_color: "1", cl_hud_background_alpha: "0.25",
+            cl_hud_playercount_showcount: "1", cl_hud_healthammo_style: "1",
+            cl_showloadout: "0", safezonex: "1.0", safezoney: "1.0",
+            cl_radar_scale: "0.35", cl_hud_radar_scale: "1.1",
+          });
+        }
+        renderAllControls();
+        updateVmLiveSpec();
+        scheduleSerialize();
+        if (state.netconConnected && state.netconAutoPush) pushAllToNetcon();
+      })
+    );
+    const unlockPresetBtn = $("#btn-vm-unlock-preset");
+    if (unlockPresetBtn) {
+      unlockPresetBtn.addEventListener("click", () => {
+        setCvarValue("viewmodel_presetpos", "0");
+        renderAllControls();
+        updateVmLiveSpec();
+      });
+    }
 
     // Keymatrix
     $("#btn-apply-bind").addEventListener("click", () => {
@@ -1662,8 +1956,8 @@
       scheduleSerialize();
     });
     $("#btn-listen-key").addEventListener("click", () => {
-      state.listeningKey = true;
-      $("#btn-listen-key").textContent = t("listening_key");
+      state.listeningKey = !state.listeningKey;
+      $("#btn-listen-key").textContent = state.listeningKey ? t("listening_key") : t("listen_key");
     });
 
     $("#btn-tick-128").addEventListener("click", () => {
@@ -1743,9 +2037,27 @@
       state.ensureHostWriteconfig = e.target.checked;
       scheduleSerialize();
     });
+    $("#btn-copy-console").addEventListener("click", async () => {
+      const cmds = collectLiveCvarCommands().join("; ");
+      if (!cmds) return;
+      await navigator.clipboard.writeText(cmds);
+      toast(t("copied_console"));
+    });
     $("#btn-copy-cfg").addEventListener("click", async () => {
       await navigator.clipboard.writeText(state.bufferRawText);
       toast(t("copied_ok"));
+    });
+    $("#btn-revert").addEventListener("click", async () => {
+      if (state.isVirtual || state.bufferRawText === state.diskRawText) return;
+      const res = await api("/api/parse-raw", { raw_text: state.diskRawText });
+      applyLoadedFile({
+        path: state.activeFilePath,
+        name: state.activeFileName,
+        is_virtual: false,
+        raw_text: state.diskRawText,
+        parsed: res.parsed,
+      });
+      toast(t("reverted_ok"), "info");
     });
 
     $("#btn-file-menu").addEventListener("click", () => { renderSteamDiscoveryModal(); openModal("modal-files"); });
@@ -1858,10 +2170,8 @@
     $("#btn-save-as").addEventListener("click", async () => {
       const picked = await api("/api/save-as", { initial_dir: state.activeFilePath, default_name: state.activeFileName });
       if (picked.path) {
-        state.activeFilePath = picked.path;
-        state.activeFileName = picked.path.split(/[\\/]/).pop();
-        await saveActiveFile();
-        closeModal("modal-files");
+        const nextName = picked.path.split(/[\\/]/).pop();
+        requestSaveCfg(picked.path, nextName);
       }
     });
     $("#btn-open-explorer").addEventListener("click", async () => {
@@ -1881,6 +2191,24 @@
       if (resizing) { resizing = false; resizer.classList.remove("dragging"); }
     });
 
+    // Listen Key captures Keyboard + Mouse M3/M4/M5 + Wheel Up/Down cleanly
+    window.addEventListener("mousedown", (e) => {
+      if (!state.listeningKey || e.target.closest("#btn-listen-key")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const mapBtn = { 0: "MOUSE1", 1: "MOUSE3", 2: "MOUSE2", 3: "MOUSE4", 4: "MOUSE5" };
+      const mapped = mapBtn[e.button];
+      state.listeningKey = false;
+      $("#btn-listen-key").textContent = t("listen_key");
+      if (mapped) selectKey(mapped);
+    }, true);
+    window.addEventListener("wheel", (e) => {
+      if (!state.listeningKey) return;
+      e.preventDefault();
+      state.listeningKey = false;
+      $("#btn-listen-key").textContent = t("listen_key");
+      selectKey(e.deltaY < 0 ? "MWHEELUP" : "MWHEELDOWN");
+    }, { passive: false });
     window.addEventListener("keydown", (e) => {
       if (state.listeningKey) {
         e.preventDefault();
@@ -1914,6 +2242,7 @@
 
   async function init() {
     viewfinder = new window.CrosshairViewfinder($("#crosshair-canvas"), $("#loupe-canvas"));
+    viewfinder.onUpdate = updatePanoramaMetricsUI;
     vmStage = new window.ViewmodelStage($("#viewmodel-canvas"));
     wireEvents();
     connectLifecycleChannel();
@@ -1942,6 +2271,11 @@
 
     const portInp = $("#netcon-port-input");
     if (portInp) portInp.value = String(state.preferences.netcon_port || 2121);
+    if (state.preferences.mouse_dpi) {
+      state.mouseDpi = state.preferences.mouse_dpi;
+      const dpiInp = $("#mouse-dpi");
+      if (dpiInp) dpiInp.value = String(state.mouseDpi);
+    }
 
     applyLoadedFile(boot.active_file);
     renderBuyAndQuickBinds();

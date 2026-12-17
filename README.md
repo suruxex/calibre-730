@@ -25,12 +25,12 @@ Built in an **Architectural Slate & Optical Telemetry** aesthetic: matte gunmeta
 - **Standalone Desktop Window ([CALIBRE.exe](CALIBRE.exe) / [launch.pyw](launch.pyw))** — Launches in an isolated Edge/Chrome `--app` window with native Windows Explorer file/folder dialogs, automatic server shutdown on close, and zero external Python packages required.
 - **Dual Depth Mode (`PLAYER` ⇄ `PRO`) & Bilingual UI (`RU` / `EN`)** — Guided mode for everyday setups alongside deep Source CVar telemetry for competitive play.
 - **01 // Aim & Optical Reticle Studio**
-  - Integer pixel-snapped CS:GO crosshair renderer (`cl_crosshairstyle 0..5`, recoil & movement spread simulation, outline, dot, T-style, alpha, RGB) over real CS:GO maps (*Mirage, Dust 2, Inferno Banana/Mid, Nuke, Cache, Ancient, Anubis, Optical Grid*) with draggable placement and **2.5× Optical Pixel Loupe**.
+  - Authentic 1080p CS:GO Panorama crosshair stage & integer pixel-snapped renderer (`cl_crosshairstyle 0..5`, recoil & movement spread simulation, outline, dot, T-style, alpha, RGB) over CS:GO maps (*Mirage, Dust 2, Inferno Banana/Mid, Nuke, Cache, Ancient, Anubis, Optical Grid*) with draggable placement and **2.5× Optical Pixel Loupe**.
   - **1:1 Byte-Exact Share Code Engine** (`CSGO-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX`) — live two-way encode & decode verified against pro codes.
   - **eDPI & `cm/360°` Ballistic Calculator** with live Pro Sensitivity Spectrum (*NiKo, ropz, ZywOo, m0NESY, s1mple*).
-- **02 // Viewmodel, Aspect Ratio & Live Panorama HUD**
-  - First-person CS:GO viewmodel sprites (**AK-47**, **Desert Eagle**, **★ Karambit**) projected 1:1 from Source camera parameters (`viewmodel_fov`, `viewmodel_offset_x/y/z`, `cl_righthand`, run bobbing).
-  - Framebuffer simulation of `16:9`, `16:10`, `4:3 Stretched`, and `4:3 Black Bars` with crisp pixel-aligned crosshair and live HUD/radar textures (`cl_hud_color`, `cl_radar_scale`, `net_graphpos`).
+- **02 // WebGL 3D Viewmodel, Aspect Ratio & Live Panorama HUD**
+  - Real Source `.mdl` 3D first-person WebGL viewmodels (**AK-47**, **AWP**, **Desert Eagle**, **★ Karambit**, **CT Knife**, **T Knife**) with `Quaternion48S` skeletal poses, per-map Half-Lambert DX9 lighting, and 1:1 Source camera projection (`viewmodel_fov`, `viewmodel_offset_x/y/z`, `cl_righthand`, run bobbing).
+  - Framebuffer simulation of `16:9`, `16:10`, `4:3 Stretched`, and `4:3 Black Bars` with crisp pixel-aligned crosshair and genuine Panorama SVG + `Stratum2` HUD/radar overlay (`cl_hud_color`, `cl_radar_scale`, team counter, armor/HP glass panel, utility rack).
 - **03 // Interactive Keymatrix & Alias Composer**
   - Clickable ANSI keyboard + 5-button mouse + scroll wheel with physical keypress capture (`Listen Key`), Buy-Bind Builder, and 1-click macros (*Jumpthrow, Crouch-Jump, Clutch Mode, AWP Quick-Switch*).
 - **04 // Engine, Netcode, Spatial Audio, `-netconport` & `video.txt` Editor**
@@ -47,7 +47,7 @@ Built in an **Architectural Slate & Optical Telemetry** aesthetic: matte gunmeta
 | Component | Language | Purpose |
 |---|---|---|
 | Core Server, VDF/CFG Parsers, Discovery, Share Code, Netcon | **Python** | Zero-dependency stdlib backend (`calibre/`) |
-| Live Reticle, 1:1 Viewmodel & HUD Framebuffer, Card Exporter | **JavaScript / HTML5 Canvas** | Interactive UI & pixel-snapped optical stages (`ui/`) |
+| Live Reticle, WebGL Viewmodel & HUD Stage, Card Exporter | **JavaScript / WebGL + HTML5 Canvas** | Interactive 3D viewmodel renderer & pixel-snapped UI (`ui/`) |
 | Optical Telemetry Theme & Layout | **CSS3** | Architectural Slate chassis styling (`ui/styles.css`) |
 | Standalone Windows Entrypoint | **C# (.NET)** | Silent native launcher (`launcher/CalibreLauncher.cs` → `CALIBRE.exe`) |
 
@@ -82,12 +82,12 @@ Licensed under a proprietary source-available [LICENSE](LICENSE) (`All rights re
 - **Отдельное окно рабочего стола ([CALIBRE.exe](CALIBRE.exe) / [launch.pyw](launch.pyw))** — запускается в изолированном окне приложения (`--app`) без браузерных вкладок, с проводником Windows и автозакрытием фона при выходе.
 - **Два уровня глубины (`ИГРОК` ⇄ `PRO`) и двуязычный интерфейс (`RU` / `EN`)** — понятные подсказки для быстрой настройки или полная телеметрия Source CVars для турнирной игры.
 - **01 // Прицел и сенса**
-  - Пиксельно-чёткий рендер прицела CS:GO (`cl_crosshairstyle 0..5`, симуляция стрельбы и стрейфа, обводка, точка, T-режим, альфа, RGB) поверх актуальных сцен карт (*Mirage, Dust 2, Inferno Banana/Mid, Nuke, Cache, Ancient, Anubis, сетка*) с перетаскиванием прицела и **лупой 2.5×**.
+  - Аутентичный рендер прицела CS:GO Panorama 1080p с пиксельной привязкой (`cl_crosshairstyle 0..5`, симуляция стрельбы и стрейфа, обводка, точка, T-режим, альфа, RGB) поверх карт (*Mirage, Dust 2, Inferno Banana/Mid, Nuke, Cache, Ancient, Anubis, сетка*) с перетаскиванием прицела и **лупой 2.5×**.
   - **Точный Share Code** (`CSGO-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX`) — двухсторонняя кодировка и декодировка 1:1 к игре.
   - **Калькулятор eDPI и `см/360°`** со спектром чувствительности про-игроков (*NiKo, ropz, ZywOo, m0NESY, s1mple*).
-- **02 // Руки, HUD и разрешение**
-  - Реальные модели от первого лица (**AK-47**, **Desert Eagle**, **★ Karambit**) с честной проекцией по параметрам Source (`viewmodel_fov`, `viewmodel_offset_x/y/z`, `cl_righthand`, раскачка при беге).
-  - Симуляция форматов `16:9`, `16:10`, `4:3 Stretch` и `4:3 Black Bars` с чётким прицелом, нативным HUD и официальными радарами (`cl_hud_color`, `cl_radar_scale`, `net_graphpos`).
+- **02 // 3D-руки, HUD и разрешение**
+  - Реальные 3D-модели Source `.mdl` в WebGL (**AK-47**, **AWP**, **Desert Eagle**, **★ Karambit**, **Нож КТ**, **Нож Т**) со скелетной анимацией, нативным освещением под каждую карту и точной камерой (`viewmodel_fov`, `viewmodel_offset_x/y/z`, `cl_righthand`, раскачка при беге).
+  - Симуляция форматов `16:9`, `16:10`, `4:3 Stretch` и `4:3 Black Bars` с чётким прицелом, подлинным шрифтом `Stratum2`, SVG-иконками Panorama и официальными радарами (`cl_hud_color`, `cl_radar_scale`, счётчик команд, гранаты, боезапас).
 - **03 // Клавиатура и бинды**
   - Интерактивная клавиатура ANSI и 5-кнопочная мышь с захватом физических нажатий (`Нажать клавишу`), конструктором закупа и макросами в один клик (*Jumpthrow, Crouch-Jump, Clutch Mode, AWP Quick-Switch*).
 - **04 // Движок, сеть, звук, Live-мост `-netconport` и редактор `video.txt`**

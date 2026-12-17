@@ -338,6 +338,14 @@ def make_handler(runtime: ServerRuntime):
                 ctype = "text/html; charset=utf-8"
             elif target.suffix == ".svg":
                 ctype = "image/svg+xml"
+            elif target.suffix == ".webp":
+                ctype = "image/webp"
+            elif target.suffix == ".png":
+                ctype = "image/png"
+            elif target.suffix == ".cvm":
+                ctype = "application/octet-stream"
+            elif target.suffix == ".ttf":
+                ctype = "font/ttf"
 
             data = target.read_bytes()
             self.send_response(HTTPStatus.OK)
@@ -518,18 +526,35 @@ def make_handler(runtime: ServerRuntime):
 
             if path == "/api/restore":
                 backup_path = Path(str(body.get("backup_path", "")))
-                target_path = Path(str(body.get("target_path", "")))
+                target_str = str(body.get("target_path", "")).strip()
+                target_path = Path(target_str) if target_str else None
                 if not backup_path.exists():
                     self._send_json({"error": "Backup file not found"}, status=HTTPStatus.NOT_FOUND)
                     return
                 raw = backup_path.read_text(encoding="utf-8", errors="replace")
-                if target_path and str(target_path).strip():
-                    atomic_write_cfg(target_path, raw)
+                is_video = backup_path.suffix.lower() == ".txt" or '"VideoConfig"' in raw[:128]
+                prefs = load_preferences()
+                use_backup = body.get("create_backup")
+                if use_backup is None:
+                    use_backup = prefs.get("auto_backup_consent") == "granted"
+                if target_path:
+                    atomic_write_cfg(target_path, raw, create_backup_file=bool(use_backup))
+                if is_video:
+                    self._send_json({
+                        "kind": "video",
+                        "raw_text": raw,
+                        "values": parse_video_txt(raw),
+                        "backups": list_backups(),
+                        "environment": discover_csgo_environment(),
+                    })
+                    return
                 parsed = parse_cfg(raw)
                 self._send_json({
+                    "kind": "cfg",
                     "raw_text": raw,
                     "parsed": parsed.to_dict(),
                     "backups": list_backups(),
+                    "environment": discover_csgo_environment(),
                 })
                 return
 

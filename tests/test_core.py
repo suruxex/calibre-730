@@ -240,6 +240,139 @@ class TestHttpApi(unittest.TestCase):
         finally:
             srv.close()
 
+    def test_patch_mode_appends_new_custom_lines_and_viewmodel_presetpos_diag(self) -> None:
+        from calibre.cfg_parser import parse_cfg, serialize_cfg
+
+        orig = 'viewmodel_offset_x "2.5"\nviewmodel_presetpos "1"\n'
+        parsed = parse_cfg(orig)
+        diag_codes = {d["code"] for d in parsed.to_dict()["diagnostics"]}
+        self.assertIn("VIEWMODEL_PRESETPOS_LOCKED", diag_codes)
+
+        state = {
+            "cvars": {"viewmodel_offset_x": "2.5", "viewmodel_presetpos": "0"},
+            "binds": {},
+            "aliases": {},
+            "custom_lines": ["sv_cheats 1", "mp_warmup_end"],
+            "has_host_writeconfig": True,
+        }
+        patched = serialize_cfg(state, mode="patch", original_text=orig, ensure_host_writeconfig=True)
+        self.assertIn('viewmodel_presetpos "0"', patched)
+        self.assertIn("sv_cheats 1", patched)
+        self.assertIn("mp_warmup_end", patched)
+        self.assertIn("host_writeconfig", patched)
+
+    def test_restore_differentiates_video_txt_vs_cfg(self) -> None:
+        import tempfile
+        import urllib.request
+        from calibre.server import start_server
+
+        httpd, port, runtime = start_server(port=0, auto_shutdown=False)
+        th = threading.Thread(target=httpd.serve_forever, daemon=True)
+        th.start()
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                tp = Path(td)
+                vbak = tp / "video__cfg__20261217.txt"
+                vdest = tp / "video.txt"
+                vbak.write_text('"VideoConfig"\n{\n\t"setting.defaultres"\t\t"1440"\n}\n', encoding="utf-8")
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/restore",
+                    data=json.dumps({"backup_path": str(vbak), "target_path": str(vdest), "create_backup": False}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with opener.open(req) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(body["kind"], "video")
+                    self.assertEqual(body["values"]["setting.defaultres"], "1440")
+                self.assertIn('"1440"', vdest.read_text(encoding="utf-8"))
+        finally:
+            runtime.request_shutdown()
+            httpd.server_close()
+
+    def test_steam_discovery_detects_csgo_legacy_folder(self) -> None:
+        import tempfile
+        import calibre.steam_discovery as sd
+
+        with tempfile.TemporaryDirectory() as td:
+            fake_steam = Path(td) / "Steam"
+            cfg_dir = fake_steam / "steamapps" / "common" / "csgo legacy" / "csgo" / "cfg"
+            cfg_dir.mkdir(parents=True, exist_ok=True)
+            (cfg_dir / "autoexec.cfg").write_text('cl_crosshairsize "3.0"\n', encoding="utf-8")
+
+            orig_finder = sd._read_steam_registry_path
+            sd._read_steam_registry_path = lambda: fake_steam
+            try:
+                env = sd.discover_csgo_environment()
+            finally:
+                sd._read_steam_registry_path = orig_finder
+
+            labels = [d["label"] for d in env["game_cfg_dirs"]]
+            self.assertIn("csgo legacy", labels)
+            legacy_entry = next(d for d in env["game_cfg_dirs"] if d["label"] == "csgo legacy")
+            self.assertEqual([f["name"] for f in legacy_entry["files"]], ["autoexec.cfg"])
+
+    def test_cvar_catalog_supports_panorama_precision_steps(self) -> None:
+        from calibre.cvar_catalog import CVAR_CATALOG
+
+        by_name = {c["name"]: c for c in CVAR_CATALOG}
+        for cvar in ("cl_crosshairsize", "cl_crosshairthickness", "cl_crosshairgap", "cl_crosshair_outlinethickness", "cl_fixedcrosshairgap"):
+            self.assertEqual(by_name[cvar]["step"], 0.1)
+
+    def test_studio2_webgl_and_svg_assets_served(self) -> None:
+        import struct
+
+        models_dir = ROOT / "assets" / "models"
+        svg_dir = ROOT / "assets" / "hud" / "svg"
+        scenes_dir = ROOT / "assets" / "scenes"
+
+        for stem, teams in (("ak47", ("", "_ct", "_t")), ("awp", ("", "_ct", "_t")), ("deagle", ("", "_ct", "_t")), ("karambit", ("", "_ct", "_t")), ("knife_ct", ("", "_ct")), ("knife_t", ("", "_t"))):
+            for suffix in teams:
+                cvm_path = models_dir / f"{stem}{suffix}.cvm"
+                self.assertTrue(cvm_path.exists(), f"Missing 3D viewmodel mesh: {cvm_path}")
+                header = cvm_path.read_bytes()[:16]
+                magic, num_verts, num_indices, num_groups = struct.unpack("<4sIII", header)
+                self.assertEqual(magic, b"CVM1")
+                self.assertGreater(num_verts, 100)
+                self.assertGreater(num_indices, 100)
+                self.assertGreaterEqual(num_groups, 1)
+
+        for svg_name in ("health.svg", "shield.svg", "ct_logo.svg", "t_logo.svg", "ak47.svg", "awp.svg", "deagle.svg", "karambit.svg", "knife.svg", "knife_t.svg", "incgrenade.svg", "c4.svg", "defuser.svg"):
+            self.assertTrue((svg_dir / svg_name).exists(), f"Missing SVG asset: {svg_name}")
+
+        fonts_dir = ROOT / "assets" / "fonts"
+        for f_name in ("Stratum2-Bold.ttf", "Stratum2-BoldMono.ttf", "Stratum2-Medium.ttf", "Stratum2-Regular.ttf"):
+            self.assertTrue((fonts_dir / f_name).exists(), f"Missing font asset: {f_name}")
+
+        for scene_name in ("inferno", "mirage", "dust2", "nuke", "cache"):
+            self.assertTrue((scenes_dir / f"csgo_pano_{scene_name}.webp").exists())
+            self.assertTrue((scenes_dir / f"csgo_radar_{scene_name}.png").exists())
+
+        httpd, port, runtime = start_server(port=0, auto_shutdown=False)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            checks = [
+                ("/assets/models/ak47.cvm", "application/octet-stream"),
+                ("/assets/models/knife_ct.cvm", "application/octet-stream"),
+                ("/assets/models/knife_t.cvm", "application/octet-stream"),
+                ("/assets/models/tex_ak47.webp", "image/webp"),
+                ("/assets/hud/svg/knife.svg", "image/svg+xml"),
+                ("/assets/fonts/Stratum2-Bold.ttf", "font/ttf"),
+                ("/assets/scenes/csgo_radar_inferno.png", "image/png"),
+            ]
+            for route, expected_mime in checks:
+                with opener.open(f"http://127.0.0.1:{port}{route}") as resp:
+                    self.assertEqual(resp.status, 200)
+                    ctype = resp.headers.get("Content-Type", "")
+                    self.assertTrue(ctype.startswith(expected_mime), f"{route} Content-Type={ctype}")
+                    self.assertGreater(len(resp.read()), 64)
+        finally:
+            runtime.request_shutdown()
+            httpd.server_close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

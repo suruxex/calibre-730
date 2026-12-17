@@ -20,6 +20,7 @@ DEFAULT_PREFERENCES: dict[str, Any] = {
     "auto_backup_consent": "unset",  # "unset" | "granted" | "denied"
     "notifications_enabled": True,
     "netcon_port": 2121,
+    "mouse_dpi": 800,
 }
 
 
@@ -36,6 +37,8 @@ def load_preferences() -> dict[str, Any]:
                     prefs["notifications_enabled"] = raw["notifications_enabled"]
                 if isinstance(raw.get("netcon_port"), int) and 1 <= raw["netcon_port"] <= 65535:
                     prefs["netcon_port"] = raw["netcon_port"]
+                if isinstance(raw.get("mouse_dpi"), (int, float)) and 50 <= raw["mouse_dpi"] <= 32000:
+                    prefs["mouse_dpi"] = int(raw["mouse_dpi"])
         except (OSError, json.JSONDecodeError):
             pass
     return prefs
@@ -53,6 +56,13 @@ def save_preferences(updates: dict[str, Any]) -> dict[str, Any]:
             port_val = int(updates["netcon_port"])
             if 1 <= port_val <= 65535:
                 prefs["netcon_port"] = port_val
+        except (TypeError, ValueError):
+            pass
+    if "mouse_dpi" in updates:
+        try:
+            dpi_val = int(float(updates["mouse_dpi"]))
+            if 50 <= dpi_val <= 32000:
+                prefs["mouse_dpi"] = dpi_val
         except (TypeError, ValueError):
             pass
     APP_DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -159,31 +169,45 @@ def discover_csgo_environment() -> dict[str, Any]:
             if lib not in libraries:
                 libraries.append(lib)
 
-        candidate_game_folders = [
+        priority_folders = [
             "Counter-Strike Global Offensive",
+            "csgo legacy",
             "Counter-Strike Global Offensive Beta - Dedicated Server",
         ]
+        seen_cfg_paths: set[str] = set()
         for lib in libraries:
             common = lib / "steamapps" / "common"
             if not common.exists():
                 continue
-            for folder_name in candidate_game_folders:
-                csgo_cfg = common / folder_name / "csgo" / "cfg"
-                if csgo_cfg.exists():
-                    files = [
-                        {
-                            "name": f.name,
-                            "path": str(f),
-                            "size": f.stat().st_size,
-                            "mtime": int(f.stat().st_mtime),
-                        }
-                        for f in sorted(csgo_cfg.glob("*.cfg"))
-                    ]
-                    game_cfg_dirs.append({
-                        "label": folder_name,
-                        "path": str(csgo_cfg),
-                        "files": files,
-                    })
+            candidates: list[Path] = [common / name for name in priority_folders]
+            try:
+                for entry in sorted(common.iterdir(), key=lambda p: p.name.lower()):
+                    if entry.is_dir() and entry not in candidates:
+                        candidates.append(entry)
+            except OSError:
+                pass
+            for game_dir in candidates:
+                csgo_cfg = game_dir / "csgo" / "cfg"
+                if not csgo_cfg.is_dir():
+                    continue
+                resolved = str(csgo_cfg.resolve()).lower()
+                if resolved in seen_cfg_paths:
+                    continue
+                seen_cfg_paths.add(resolved)
+                files = [
+                    {
+                        "name": f.name,
+                        "path": str(f),
+                        "size": f.stat().st_size,
+                        "mtime": int(f.stat().st_mtime),
+                    }
+                    for f in sorted(csgo_cfg.glob("*.cfg"))
+                ]
+                game_cfg_dirs.append({
+                    "label": game_dir.name,
+                    "path": str(csgo_cfg),
+                    "files": files,
+                })
 
     # Always include a workspace scratch/presets folder so user can save locally immediately
     local_workspace_cfg = APP_DATA_DIR / "configs"
@@ -235,6 +259,7 @@ def list_backups(limit: int = 40) -> list[dict[str, Any]]:
         {
             "name": f.name,
             "path": str(f),
+            "kind": "video" if f.suffix.lower() == ".txt" else "cfg",
             "size": f.stat().st_size,
             "mtime": int(f.stat().st_mtime),
             "timestamp_str": datetime.fromtimestamp(f.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S"),

@@ -5,7 +5,7 @@
 Always verify downloaded archives and `CALIBRE.exe` against the `SHA256SUMS.txt` attached to the official [GitHub Release](https://github.com/suruxex/calibre-730/releases/latest):
 
 ```powershell
-Get-FileHash .\CALIBRE-730-v1.0.0-win64.zip -Algorithm SHA256
+Get-FileHash .\CALIBRE-730-v1.1.0-beta-win64.zip -Algorithm SHA256
 Get-FileHash .\CALIBRE-730\CALIBRE.exe -Algorithm SHA256
 ```
 

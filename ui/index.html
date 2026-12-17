@@ -126,6 +126,8 @@
             <span id="diag-count">0</span>
           </button>
 
+          <button class="strip-btn hidden" id="btn-revert" type="button" title="Discard Unsaved Changes">↺ <span data-i18n="revert_btn">Сброс</span></button>
+
           <button class="save-cta" id="btn-save" type="button">
             <span data-i18n="save_btn">Сохранить</span>
             <kbd>Ctrl+S</kbd>
@@ -143,36 +145,71 @@
               <!-- HERO REAL-SCENE VIEWPORT -->
               <div class="viewport-pane">
                 <div class="vf-toolbar">
-                  <div class="map-pills" id="map-switcher">
-                    <button class="v-pill active" data-map="mirage" type="button">Mirage</button>
-                    <button class="v-pill" data-map="dust2" type="button">Dust 2</button>
-                    <button class="v-pill" data-map="inferno_banana" type="button">Inferno Banana</button>
-                    <button class="v-pill" data-map="inferno_mid" type="button">Inferno Mid</button>
-                    <button class="v-pill" data-map="nuke" type="button">Nuke</button>
-                    <button class="v-pill" data-map="cache" type="button">Cache</button>
-                    <button class="v-pill" data-map="ancient" type="button">Ancient</button>
-                    <button class="v-pill" data-map="anubis" type="button">Anubis</button>
-                    <button class="v-pill" data-map="grid" type="button">Grid</button>
+                  <div class="vf-toolbar-left">
+                    <div class="vf-mode-switch" id="view-mode-switcher">
+                      <button class="v-pill active" data-vmode="panorama" type="button" data-i18n="mode_panorama">CS:GO Panorama</button>
+                      <button class="v-pill" data-vmode="full" type="button" data-i18n="mode_full_scene">16:9 Сцена</button>
+                    </div>
+                    <div class="map-pills" id="map-switcher">
+                      <button class="v-pill active" data-map="dust2" type="button">Dust 2</button>
+                      <button class="v-pill" data-map="aztec" type="button">Aztec</button>
+                      <button class="v-pill" data-map="mirage" type="button">Mirage</button>
+                      <button class="v-pill" data-map="office" type="button">Office</button>
+                      <button class="v-pill full-only hidden" data-map="inferno_banana" type="button">Inferno Banana</button>
+                      <button class="v-pill full-only hidden" data-map="inferno_mid" type="button">Inferno Mid</button>
+                      <button class="v-pill full-only hidden" data-map="nuke" type="button">Nuke</button>
+                      <button class="v-pill full-only hidden" data-map="cache" type="button">Cache</button>
+                      <button class="v-pill full-only hidden" data-map="ancient" type="button">Ancient</button>
+                      <button class="v-pill full-only hidden" data-map="anubis" type="button">Anubis</button>
+                      <button class="v-pill full-only hidden" data-map="grid" type="button">Grid</button>
+                    </div>
                   </div>
-                  <div class="vf-status" id="vf-style-badge">STYLE 4 · CLASSIC STATIC</div>
+                  <div class="vf-toolbar-right">
+                    <button class="v-act" id="btn-reset-aim" type="button" data-i18n="center_aim">Центр</button>
+                    <button class="v-act active" id="btn-loupe" type="button">4× Loupe</button>
+                    <div class="vf-status" id="vf-style-badge">STYLE 4 · 1:1 1080p</div>
+                  </div>
                 </div>
 
-                <div class="viewport-frame">
-                  <canvas id="crosshair-canvas" width="1920" height="1080"></canvas>
+                <div class="viewport-frame pano-mode" id="reticle-viewport-frame">
+                  <canvas id="crosshair-canvas" width="900" height="164"></canvas>
+
+                  <button class="pano-arrow left" id="btn-pano-prev" type="button" aria-label="Previous map">‹</button>
+                  <button class="pano-arrow right" id="btn-pano-next" type="button" aria-label="Next map">›</button>
 
                   <div class="vf-float-bottom">
                     <div class="vf-sim-group">
-                      <button class="v-act" id="btn-sim-fire" type="button" data-i18n="sim_fire">Огонь (ЛКМ)</button>
-                      <button class="v-act" id="btn-sim-move" type="button" data-i18n="sim_move">Стрейф</button>
-                      <button class="v-act" id="btn-reset-aim" type="button" data-i18n="center_aim">Центр</button>
-                      <button class="v-act active" id="btn-loupe" type="button">2.5× Loupe</button>
+                      <button class="v-act pano-btn" id="btn-cycle-move" type="button" data-i18n="move_stationary">Неподвижно</button>
+                      <button class="v-act pano-btn" id="btn-sim-fire" type="button" data-i18n="sim_fire">Огонь</button>
                     </div>
-                    <span class="vf-hint" data-i18n="drag_hint">Перетаскивайте прицел по сцене для проверки контраста</span>
+                    <div class="pano-actions" id="pano-right-actions">
+                      <button class="v-act pano-btn" id="btn-pano-share" type="button" data-i18n="pano_share">Поделиться / импорт</button>
+                      <button class="v-act pano-btn" id="btn-pano-undo" type="button" data-i18n="pano_undo">Отменить</button>
+                      <button class="v-act pano-btn" id="btn-pano-reset" type="button" data-i18n="pano_reset">Сброс</button>
+                    </div>
                   </div>
 
-                  <div class="loupe-box" id="loupe-frame">
-                    <canvas id="loupe-canvas" width="124" height="124"></canvas>
-                    <span class="loupe-label">2.5×</span>
+                  <div id="full-loupe-slot"></div>
+                </div>
+
+                <div class="pano-scope-row" id="pano-scope-row">
+                  <div class="pano-loupe-slot" id="pano-loupe-slot">
+                    <div class="loupe-box" id="loupe-frame">
+                      <canvas id="loupe-canvas" width="124" height="124"></canvas>
+                      <span class="loupe-label" id="loupe-scale-label">4×</span>
+                    </div>
+                  </div>
+                  <div class="pano-telemetry">
+                    <div class="pano-tel-top">
+                      <strong id="pano-scene-caption">CS:GO LEGACY PANORAMA · DE_DUST2 (SITE B · -435 / -470)</strong>
+                      <span class="pano-drag-note" data-i18n="drag_hint">Перетаскивайте прицел по сцене для проверки контраста</span>
+                    </div>
+                    <div class="pano-metrics-grid" id="pano-metrics-grid">
+                      <div class="pm-cell"><small>ARM LEN (1080p)</small><strong id="pm-len">6 px</strong></div>
+                      <div class="pm-cell"><small>THICKNESS</small><strong id="pm-thick">3 px</strong></div>
+                      <div class="pm-cell"><small>HALF-GAP</small><strong id="pm-gap">2.4 px</strong></div>
+                      <div class="pm-cell"><small>OUTLINE</small><strong id="pm-outline">1 px</strong></div>
+                    </div>
                   </div>
                 </div>
 
@@ -245,41 +282,77 @@
           <div class="studio-pane" id="pane-viewmodel">
             <div class="studio-split">
               <div class="viewport-pane">
-                <div class="vf-toolbar">
-                  <div class="map-pills" id="vm-scene-switcher">
-                    <button class="v-pill active" data-vmscene="inferno" type="button">Inferno</button>
-                    <button class="v-pill" data-vmscene="mirage" type="button">Mirage</button>
-                    <button class="v-pill" data-vmscene="dust2" type="button">Dust 2</button>
-                    <button class="v-pill" data-vmscene="nuke" type="button">Nuke</button>
-                    <button class="v-pill" data-vmscene="cache" type="button">Cache</button>
+                <div class="vf-toolbar vm-toolbar">
+                  <div class="vf-toolbar-left">
+                    <div class="map-pills" id="vm-scene-switcher">
+                      <button class="v-pill active" data-vmscene="inferno" type="button">Inferno</button>
+                      <button class="v-pill" data-vmscene="mirage" type="button">Mirage</button>
+                      <button class="v-pill" data-vmscene="dust2" type="button">Dust 2</button>
+                      <button class="v-pill" data-vmscene="nuke" type="button">Nuke</button>
+                      <button class="v-pill" data-vmscene="cache" type="button">Cache</button>
+                    </div>
+                    <div class="map-pills vm-weapon-pills" id="vm-weapon-switcher">
+                      <button class="v-pill ico-pill active" data-weapon="ak47" type="button">
+                        <img class="pill-svg" src="/assets/hud/svg/ak47.svg" alt="" /><span>AK-47</span>
+                      </button>
+                      <button class="v-pill ico-pill" data-weapon="awp" type="button">
+                        <img class="pill-svg" src="/assets/hud/svg/awp.svg" alt="" /><span>AWP</span>
+                      </button>
+                      <button class="v-pill ico-pill" data-weapon="deagle" type="button">
+                        <img class="pill-svg" src="/assets/hud/svg/deagle.svg" alt="" /><span>Deagle</span>
+                      </button>
+                      <button class="v-pill ico-pill" data-weapon="karambit" type="button">
+                        <img class="pill-svg" src="/assets/hud/svg/karambit.svg" alt="" /><span>Karambit</span>
+                      </button>
+                      <button class="v-pill ico-pill" data-weapon="knife" type="button">
+                        <img id="vm-knife-pill-icon" class="pill-svg" src="/assets/hud/svg/knife.svg" alt="" /><span data-i18n="vm_knife">Нож</span>
+                      </button>
+                    </div>
                   </div>
-                  <div class="map-pills" id="vm-weapon-switcher">
-                    <button class="v-pill active" data-weapon="ak47" type="button">AK-47</button>
-                    <button class="v-pill" data-weapon="deagle" type="button">Deagle</button>
-                    <button class="v-pill" data-weapon="karambit" type="button">Karambit</button>
-                  </div>
-                  <div class="map-pills">
-                    <button class="v-pill" id="btn-vm-bob" type="button" data-i18n="vm_bob_sim">Тест бега (Bob)</button>
-                    <button class="v-pill active" data-aspect="16:9" type="button">16:9</button>
-                    <button class="v-pill" data-aspect="16:10s" type="button">16:10</button>
-                    <button class="v-pill" data-aspect="4:3s" type="button">4:3 Stretch</button>
-                    <button class="v-pill" data-aspect="4:3b" type="button">4:3 Bars</button>
+
+                  <div class="vf-toolbar-right">
+                    <div class="vf-mode-switch" id="vm-team-switcher">
+                      <button class="v-pill ico-pill active" data-team="ct" type="button">
+                        <img class="pill-svg sm" src="/assets/hud/svg/ct_logo.svg" alt="" /><span>CT</span>
+                      </button>
+                      <button class="v-pill ico-pill" data-team="t" type="button">
+                        <img class="pill-svg sm" src="/assets/hud/svg/t_logo.svg" alt="" /><span>T</span>
+                      </button>
+                    </div>
+                    <button class="v-act" id="btn-vm-bob" type="button" data-i18n="vm_bob_sim">Бег (Bob)</button>
+                    <button class="v-act" id="btn-vm-fire" type="button" data-i18n="vm_fire_sim">Отдача</button>
+                    <button class="v-act" id="btn-vm-safezone" type="button">Safezone</button>
+                    <div class="map-pills" id="vm-aspect-switcher">
+                      <button class="v-pill active" data-aspect="16:9" type="button">16:9</button>
+                      <button class="v-pill" data-aspect="16:10s" type="button">16:10</button>
+                      <button class="v-pill" data-aspect="4:3s" type="button">4:3 Stretch</button>
+                      <button class="v-pill" data-aspect="4:3b" type="button">4:3 Bars</button>
+                    </div>
                   </div>
                 </div>
 
-                <div class="viewport-frame">
+                <div class="viewport-frame vm-stage-frame">
                   <canvas id="viewmodel-canvas" width="1920" height="1080"></canvas>
                 </div>
 
-                <div class="under-viewport">
+                <div class="under-viewport vm-deck">
+                  <div class="vm-float-spec">
+                    <span id="vm-live-spec">AK-47 · CT SAS · FOV 68 · X 2.5 · Y 0.0 · Z -1.5 · R · 16:9</span>
+                  </div>
                   <div class="vm-action-bar">
                     <div class="vf-sim-group">
-                      <button class="flat-btn amber" data-vm-preset="comp" type="button" data-i18n="vm_comp">Киберспорт (FOV 68)</button>
-                      <button class="flat-btn" data-vm-preset="classic" type="button">Classic Valve</button>
-                      <button class="flat-btn" data-vm-preset="quake" type="button">Quake Center</button>
-                      <button class="flat-btn mint" data-vm-preset="left" type="button" data-i18n="vm_left">Левая / Правая</button>
+                      <button class="flat-btn amber" data-vm-preset="comp" type="button" data-i18n="vm_comp">Pro (FOV 68)</button>
+                      <button class="flat-btn" data-vm-preset="classic" type="button">Classic (3)</button>
+                      <button class="flat-btn" data-vm-preset="desktop" type="button">Desktop (1)</button>
+                      <button class="flat-btn" data-vm-preset="couch" type="button">Couch (2)</button>
+                      <button class="flat-btn" data-vm-preset="quake" type="button">Quake</button>
+                      <button class="flat-btn mint" data-vm-preset="left" type="button" data-i18n="vm_left">L / R</button>
                     </div>
-                    <span class="muted-small" id="vm-live-spec">FOV 68 · X +2.5 · Y 0.0 · Z -1.5 · R · 16:9</span>
+                    <div class="vf-sim-group">
+                      <button class="flat-btn" data-hud-preset="esea" type="button" data-i18n="hud_preset_comp">HUD · Турнир</button>
+                      <button class="flat-btn" data-hud-preset="minimal" type="button" data-i18n="hud_preset_min">HUD · Минимум</button>
+                      <button class="flat-btn hidden amber" id="btn-vm-unlock-preset" type="button" data-i18n="vm_unlock">Разблокировать X/Y/Z</button>
+                    </div>
                   </div>
 
                   <div class="hud-color-strip">
@@ -287,21 +360,26 @@
                     <div class="swatch-row compact" id="hud-swatches"></div>
                   </div>
 
-                  <div class="vm-telemetry-cards">
+                  <div class="vm-telemetry-cards vm-four-grid">
                     <div class="vmt-item">
-                      <small>FOV & CLEARANCE</small>
-                      <strong>FOV 68 + X 2.5 / Z -1.5</strong>
-                      <span class="muted-small" data-i18n="vm_tip_fov">Максимум обзора по краям при удержании углов</span>
+                      <small data-i18n="vmt_3d_lbl">3D ГЕОМЕТРИЯ</small>
+                      <strong id="vmt-geom-val">FOV 68° · R · Custom</strong>
+                      <span class="muted-small" data-i18n="vm_tip_fov">Максимум обзора по краям без обрезки рук</span>
                     </div>
                     <div class="vmt-item">
-                      <small>RADAR VISIBILITY</small>
-                      <strong>cl_radar_scale 0.35–0.45</strong>
+                      <small data-i18n="vmt_rad_lbl">РАДАР CS:GO</small>
+                      <strong id="vmt-radar-val">Scale 0.40 · HUD 1.10</strong>
                       <span class="muted-small" data-i18n="vm_tip_rad">Показывает всю карту для мгновенной ротации</span>
                     </div>
                     <div class="vmt-item">
-                      <small>ASPECT RATIO</small>
-                      <strong>16:9 vs 4:3 Stretched</strong>
+                      <small data-i18n="vmt_asp_lbl">ПРОПОРЦИИ</small>
+                      <strong id="vmt-aspect-val">16:9 Native · 1.00×</strong>
                       <span class="muted-small" data-i18n="vm_tip_asp">4:3 растягивает модельки целей горизонтально</span>
+                    </div>
+                    <div class="vmt-item">
+                      <small data-i18n="vmt_hud_lbl">ИНТЕРФЕЙС</small>
+                      <strong id="vmt-hud-val">Scale 0.85 · Safe 95%</strong>
+                      <span class="muted-small" data-i18n="vm_hud_hint">Реальные SVG-иконки и цвета CS:GO Panorama</span>
                     </div>
                   </div>
                 </div>
@@ -493,6 +571,7 @@
                 <option value="organized" data-i18n="ser_organized">Чистая структура</option>
                 <option value="patch" data-i18n="ser_patch">Сохранить порядок</option>
               </select>
+              <button class="flat-btn" id="btn-copy-console" type="button" title="Copy single-line console string (~)" data-i18n="console_copy">~ Консоль</button>
               <button class="flat-btn" id="btn-copy-cfg" type="button" data-i18n="copy">Копия</button>
             </div>
           </div>

@@ -404,6 +404,20 @@ def _patch_existing_cfg(
         for k, v in new_binds:
             out_lines.append(f'bind "{k}" "{v}"')
 
+    existing_raw_set = {ln.strip() for ln in out_lines if ln.strip()}
+    new_custom = [
+        c.strip()
+        for c in custom_lines
+        if c.strip()
+        and c.strip() not in existing_raw_set
+        and not c.strip().lower().startswith("host_writeconfig")
+    ]
+    if new_custom:
+        if out_lines and out_lines[-1].strip():
+            out_lines.append("")
+        out_lines.append("// [CALIBRE // 730] Added Custom Commands")
+        out_lines.extend(new_custom)
+
     if ensure_host_writeconfig and not saw_host_writeconfig:
         out_lines.append("host_writeconfig")
 
@@ -507,7 +521,18 @@ def analyze_config(parsed: ParsedConfig) -> list[dict[str, str]]:
                     "message_en": f"Key {key} triggers '{first}', but that alias is not defined in this file.",
                 })
 
-    # 5. Check host_writeconfig missing
+    # 5. Check viewmodel_presetpos lock (Valve resets offsets unless 0)
+    has_custom_vm = any(k in cvars for k in ("viewmodel_offset_x", "viewmodel_offset_y", "viewmodel_offset_z"))
+    if has_custom_vm and cvars.get("viewmodel_presetpos") not in (None, "0"):
+        issues.append({
+            "severity": "warn",
+            "code": "VIEWMODEL_PRESETPOS_LOCKED",
+            "cvar": "viewmodel_presetpos",
+            "message_ru": f"viewmodel_presetpos {cvars['viewmodel_presetpos']} — игра сбросит ваши смещения X/Y/Z при перезапуске. Поставьте 0.",
+            "message_en": f"viewmodel_presetpos is {cvars['viewmodel_presetpos']} — CS:GO resets custom X/Y/Z offsets on restart unless set to 0.",
+        })
+
+    # 6. Check host_writeconfig missing
     if not parsed.has_host_writeconfig and len(cvars) >= 5:
         issues.append({
             "severity": "tip",

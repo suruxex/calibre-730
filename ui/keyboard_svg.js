@@ -131,25 +131,46 @@
     return "cat-other";
   }
 
+  function normalizeSourceKey(key) {
+    if (!key) return "";
+    const k = String(key).trim();
+    const low = k.toLowerCase();
+    const specials = {
+      space: "SPACE", shift: "SHIFT", rshift: "RSHIFT",
+      ctrl: "CTRL", rctrl: "RCTRL", alt: "ALT", ralt: "RALT",
+      tab: "TAB", capslock: "CAPSLOCK", enter: "ENTER",
+      escape: "ESCAPE", backspace: "BACKSPACE",
+      ins: "INS", del: "DEL", home: "HOME", end: "END", pgup: "PGUP", pgdn: "PGDN",
+      uparrow: "UPARROW", downarrow: "DOWNARROW", leftarrow: "LEFTARROW", rightarrow: "RIGHTARROW",
+      mouse1: "MOUSE1", mouse2: "MOUSE2", mouse3: "MOUSE3", mouse4: "MOUSE4", mouse5: "MOUSE5",
+      mwheelup: "MWHEELUP", mwheeldown: "MWHEELDOWN",
+    };
+    if (specials[low]) return specials[low];
+    if (/^f\d+$/.test(low)) return low.toUpperCase();
+    return low;
+  }
+
   function mapBrowserKeyToSource(ev) {
     const code = ev.code;
-    if (code === "Space") return "SPACE";
-    if (code === "ShiftLeft") return "SHIFT";
-    if (code === "ShiftRight") return "RSHIFT";
-    if (code === "ControlLeft") return "CTRL";
-    if (code === "ControlRight") return "RCTRL";
-    if (code === "AltLeft") return "ALT";
-    if (code === "AltRight") return "RALT";
-    if (code === "Tab") return "TAB";
-    if (code === "CapsLock") return "CAPSLOCK";
-    if (code === "Enter") return "ENTER";
-    if (code === "Escape") return "ESCAPE";
-    if (code === "Backspace") return "BACKSPACE";
+    const codeMap = {
+      Space: "SPACE", ShiftLeft: "SHIFT", ShiftRight: "RSHIFT",
+      ControlLeft: "CTRL", ControlRight: "RCTRL", AltLeft: "ALT", AltRight: "RALT",
+      Tab: "TAB", CapsLock: "CAPSLOCK", Enter: "ENTER", Escape: "ESCAPE", Backspace: "BACKSPACE",
+      Insert: "INS", Delete: "DEL", Home: "HOME", End: "END", PageUp: "PGUP", PageDown: "PGDN",
+      ArrowUp: "UPARROW", ArrowDown: "DOWNARROW", ArrowLeft: "LEFTARROW", ArrowRight: "RIGHTARROW",
+      Backquote: "`", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Backslash: "\\",
+      Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/",
+      Numpad0: "kp_ins", Numpad1: "kp_end", Numpad2: "kp_downarrow", Numpad3: "kp_pgdn",
+      Numpad4: "kp_leftarrow", Numpad5: "kp_5", Numpad6: "kp_rightarrow", Numpad7: "kp_home",
+      Numpad8: "kp_uparrow", Numpad9: "kp_pgup", NumpadDecimal: "kp_del",
+      NumpadDivide: "kp_slash", NumpadMultiply: "kp_multiply",
+      NumpadSubtract: "kp_minus", NumpadAdd: "kp_plus", NumpadEnter: "kp_enter",
+    };
+    if (codeMap[code]) return codeMap[code];
     if (/^F\d+$/.test(code)) return code;
     if (/^Key([A-Z])$/.test(code)) return code.slice(3).toLowerCase();
     if (/^Digit(\d)$/.test(code)) return code.slice(5);
-    if (code === "Backquote") return "`";
-    return ev.key.length === 1 ? ev.key.toLowerCase() : null;
+    return ev.key && ev.key.length === 1 ? normalizeSourceKey(ev.key) : null;
   }
 
   window.CalibreKeyMatrix = {
@@ -160,5 +181,6 @@
     PRO_MACROS,
     classifyCommand,
     mapBrowserKeyToSource,
+    normalizeSourceKey,
   };
 })();
