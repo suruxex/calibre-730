@@ -17,7 +17,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from . import __version__
-from .cfg_parser import compute_diff, parse_cfg, serialize_cfg
+from .cfg_parser import compare_configs, compute_diff, parse_cfg, serialize_cfg
 from .cvar_catalog import (
     CVAR_CATALOG,
     LAUNCH_FLAGS_CATALOG,
@@ -394,6 +394,24 @@ def make_handler(runtime: ServerRuntime):
                 raw = str(body.get("raw_text", ""))
                 parsed = parse_cfg(raw)
                 self._send_json({"parsed": parsed.to_dict()})
+                return
+
+            if path == "/api/cfg/compare":
+                left_text = str(body.get("left_text", ""))
+                right_path_str = str(body.get("right_path", "")).strip()
+                right_name = str(body.get("right_name", "compare.cfg"))
+                if right_path_str:
+                    rp = Path(right_path_str)
+                    if not rp.exists() or not rp.is_file():
+                        self._send_json({"error": "Comparison file not found"}, status=HTTPStatus.NOT_FOUND)
+                        return
+                    right_text = rp.read_text(encoding="utf-8", errors="replace")
+                    right_name = rp.name
+                else:
+                    right_text = str(body.get("right_text", ""))
+                res = compare_configs(left_text, right_text)
+                res["right_name"] = right_name
+                self._send_json(res)
                 return
 
             if path == "/api/serialize":

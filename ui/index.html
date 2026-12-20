@@ -349,6 +349,10 @@
                       <button class="flat-btn mint" data-vm-preset="left" type="button" data-i18n="vm_left">L / R</button>
                     </div>
                     <div class="vf-sim-group">
+                      <button class="flat-btn" data-bob-preset="frozen" type="button" data-i18n="bob_frozen">Bob · Frozen</button>
+                      <button class="flat-btn" data-bob-preset="default" type="button" data-i18n="bob_default">Bob · Default</button>
+                    </div>
+                    <div class="vf-sim-group">
                       <button class="flat-btn" data-hud-preset="esea" type="button" data-i18n="hud_preset_comp">HUD · Турнир</button>
                       <button class="flat-btn" data-hud-preset="minimal" type="button" data-i18n="hud_preset_min">HUD · Минимум</button>
                       <button class="flat-btn hidden amber" id="btn-vm-unlock-preset" type="button" data-i18n="vm_unlock">Разблокировать X/Y/Z</button>
@@ -584,6 +588,10 @@
           </div>
 
           <div class="drawer-body hidden" id="diff-view-panel">
+            <div class="diff-toolbar">
+              <span class="muted-small" data-i18n="diff_disk_lbl">Текущий буфер vs диск</span>
+              <button class="flat-btn amber" id="btn-open-cfg-diff" type="button" data-i18n="diff_compare_btn">Сравнить 2 .cfg…</button>
+            </div>
             <div class="diff-view" id="diff-view"></div>
           </div>
 
@@ -729,6 +737,40 @@
         <div class="card-preview-wrap">
           <img id="card-preview-img" alt="CALIBRE // 730 Config Card Preview" />
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-cfg-diff">
+    <div class="modal-panel wide cfg-diff-modal">
+      <div class="modal-head">
+        <div>
+          <span class="insp-label">SEMANTIC CONFIG DIFF // SELECTIVE MERGE</span>
+          <h3 data-i18n="cfgdiff_title">СРАВНЕНИЕ ДВУХ .CFG</h3>
+        </div>
+        <div class="modal-actions">
+          <button class="flat-btn" id="btn-cfgdiff-pick" type="button" data-i18n="cfgdiff_pick">Выбрать файл B…</button>
+          <button class="save-cta dirty" id="btn-cfgdiff-apply" type="button" disabled data-i18n="cfgdiff_apply">Перенести выбранное</button>
+          <button class="close-x" data-close="modal-cfg-diff" type="button">✕</button>
+        </div>
+      </div>
+      <div class="modal-body cfg-diff-body">
+        <div class="cfg-diff-source-bar">
+          <div class="cfg-diff-src-meta">
+            <span class="sc-tag cobalt">A</span>
+            <strong id="cfgdiff-name-a">autoexec.cfg</strong>
+            <span class="dim">→</span>
+            <span class="sc-tag amber">B</span>
+            <strong id="cfgdiff-name-b">—</strong>
+          </div>
+          <div class="cfg-diff-stats" id="cfgdiff-stats"></div>
+        </div>
+        <div class="cfg-diff-paste-row">
+          <textarea id="cfgdiff-paste-b" rows="3" spellcheck="false" placeholder="Вставьте текст второго .cfg сюда или нажмите «Выбрать файл B…» / выберите найденный Steam-конфиг…"></textarea>
+          <button class="flat-btn cobalt" id="btn-cfgdiff-run-paste" type="button" data-i18n="cfgdiff_compare_paste">Сравнить</button>
+        </div>
+        <div class="cfg-diff-discovered" id="cfgdiff-discovered"></div>
+        <div class="cfg-diff-sections" id="cfgdiff-sections"></div>
       </div>
     </div>
   </div>

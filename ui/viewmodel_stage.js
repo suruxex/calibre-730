@@ -107,6 +107,42 @@
     t_glove_phoenix: "/assets/models/tex_t_glove_phoenix.webp",
   };
 
+  // Real Source Engine normal & exponent textures extracted from pak01_dir.vpk
+  const NORMAL_URLS = {
+    ct_arms_sas: "/assets/models/nrm_ct_arms_sas.webp",
+    ct_fbi_glove: "/assets/models/nrm_ct_fbi_glove.webp",
+    t_arms_phoenix: "/assets/models/nrm_t_arms_phoenix.webp",
+    t_glove_phoenix: "/assets/models/nrm_t_glove_phoenix.webp",
+    scope_awp: "/assets/models/nrm_scope_awp.webp",
+  };
+
+  const EXP_URLS = {
+    ak47: "/assets/models/exp_ak47.webp",
+    awp: "/assets/models/exp_awp.webp",
+    scope_awp: "/assets/models/exp_scope_awp.webp",
+    pist_deagle: "/assets/models/exp_pist_deagle.webp",
+    karam: "/assets/models/exp_karam.webp",
+    knife_ct: "/assets/models/exp_knife_ct.webp",
+    knife_t: "/assets/models/exp_knife_t.webp",
+    ct_fbi_glove: "/assets/models/exp_ct_fbi_glove.webp",
+    t_glove_phoenix: "/assets/models/exp_t_glove_phoenix.webp",
+  };
+
+  // Per-material parameters derived from CS:GO VMT definitions
+  const MAT_PARAMS = {
+    ak47:            { baseAlphaMask: 1, specBoost: 0.78, fallbackExp: 32, envTint: [0.18, 0.18, 0.20], phongTint: [1.0, 1.0, 1.0], nrmStr: 0.0, tint: 1.04 },
+    awp:             { baseAlphaMask: 1, specBoost: 0.72, fallbackExp: 30, envTint: [0.14, 0.15, 0.14], phongTint: [1.0, 1.0, 1.0], nrmStr: 0.0, tint: 1.04 },
+    scope_awp:       { baseAlphaMask: 1, specBoost: 1.45, fallbackExp: 180, envTint: [0.28, 0.38, 0.30], phongTint: [0.80, 1.0, 0.90], nrmStr: 0.95, tint: 1.04 },
+    pist_deagle:     { baseAlphaMask: 1, specBoost: 1.05, fallbackExp: 44, envTint: [0.46, 0.46, 0.48], phongTint: [1.0, 1.0, 1.0], nrmStr: 0.0, tint: 1.05 },
+    karam:           { baseAlphaMask: 1, specBoost: 1.15, fallbackExp: 48, envTint: [0.30, 0.30, 0.32], phongTint: [1.0, 1.0, 1.0], nrmStr: 0.0, tint: 1.05 },
+    knife_ct:        { baseAlphaMask: 1, specBoost: 0.65, fallbackExp: 40, envTint: [0.20, 0.20, 0.22], phongTint: [1.0, 1.0, 1.0], nrmStr: 0.0, tint: 1.04 },
+    knife_t:         { baseAlphaMask: 1, specBoost: 0.55, fallbackExp: 32, envTint: [0.16, 0.16, 0.18], phongTint: [1.0, 1.0, 1.0], nrmStr: 0.0, tint: 1.04 },
+    ct_arms_sas:     { baseAlphaMask: 0, specBoost: 0.18, fallbackExp: 14, envTint: [0.01, 0.01, 0.01], phongTint: [1.0, 1.0, 1.0], nrmStr: 0.85, tint: 0.98 },
+    ct_fbi_glove:    { baseAlphaMask: 0, specBoost: 0.34, fallbackExp: 22, envTint: [0.04, 0.04, 0.05], phongTint: [0.76, 0.84, 1.0], nrmStr: 0.90, tint: 0.98 },
+    t_arms_phoenix:  { baseAlphaMask: 0, specBoost: 0.20, fallbackExp: 14, envTint: [0.01, 0.01, 0.01], phongTint: [1.0, 1.0, 1.0], nrmStr: 0.85, tint: 0.98 },
+    t_glove_phoenix: { baseAlphaMask: 1, specBoost: 0.42, fallbackExp: 24, envTint: [0.04, 0.04, 0.05], phongTint: [0.76, 0.84, 1.0], nrmStr: 0.90, tint: 0.98 },
+  };
+
   const ASPECT_MODES = {
     "16:9": { offW: 1920, offH: 1080, stretch: false, label: "1920×1080 · 16:9" },
     "16:10s": { offW: 1728, offH: 1080, stretch: true, label: "1680×1050 · 16:10" },
@@ -180,13 +216,58 @@
       this.onReady = onReady;
       this.meshes = {};
       this.textures = {};
+      this.normalTextures = {};
+      this.expTextures = {};
       this._pendingFetches = new Set();
-      if (this.gl) this._initShaders();
+      if (this.gl) {
+        this._initFallbackTextures();
+        this._initShaders();
+      }
+    }
+
+    _makeSolidTex(r, g, b, a) {
+      const gl = this.gl;
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([r, g, b, a]));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return tex;
+    }
+
+    _initFallbackTextures() {
+      this._flatNormal = this._makeSolidTex(128, 128, 255, 255);
+      this._neutralExp = this._makeSolidTex(64, 0, 255, 255);
     }
 
     _initShaders() {
       const gl = this.gl;
-      const vsSrc = `
+      const isGL2 = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
+      const hasExtDeriv = !isGL2 && !!gl.getExtension("OES_standard_derivatives");
+      const hasDeriv = isGL2 || hasExtDeriv;
+      const vsSrc = isGL2 ? `#version 300 es
+        in vec3 aPos;
+        in vec3 aNorm;
+        in vec2 aUv;
+        uniform mat4 uProj;
+        uniform mat4 uView;
+        uniform float uMirrorX;
+        out vec3 vNorm;
+        out vec3 vViewPos;
+        out vec2 vUv;
+        void main() {
+          vec4 vp = uView * vec4(aPos, 1.0);
+          vp.x *= uMirrorX;
+          vViewPos = vp.xyz;
+          vec3 wn = mat3(uView) * aNorm;
+          wn.x *= uMirrorX;
+          vNorm = normalize(wn);
+          vUv = aUv;
+          gl_Position = uProj * vp;
+        }
+      ` : `
         attribute vec3 aPos;
         attribute vec3 aNorm;
         attribute vec2 aUv;
@@ -207,62 +288,131 @@
           gl_Position = uProj * vp;
         }
       `;
-      const fsSrc = `
+      const fsHeader = isGL2
+        ? "#version 300 es\n"
+        : (hasExtDeriv ? "#extension GL_OES_standard_derivatives : enable\n" : "");
+      const fsIn = isGL2 ? "in" : "varying";
+      const fsOutDecl = isGL2 ? "out vec4 fragColor;\n" : "";
+      const fsOutAssign = isGL2 ? "fragColor" : "gl_FragColor";
+      const texFn = isGL2 ? "texture" : "texture2D";
+      const perturbFn = hasDeriv ? `
+        vec3 perturbNormal(vec3 N, vec3 vp, vec2 uv, vec3 mapN, float strength) {
+          vec3 dp1 = dFdx(vp);
+          vec3 dp2 = dFdy(vp);
+          vec2 duv1 = dFdx(uv);
+          vec2 duv2 = dFdy(uv);
+          vec3 dp2perp = cross(dp2, N);
+          vec3 dp1perp = cross(N, dp1);
+          vec3 T = dp2perp * duv1.x + dp1perp * duv2.x;
+          vec3 B = dp2perp * duv1.y + dp1perp * duv2.y;
+          float maxLen = max(dot(T, T), dot(B, B));
+          if (maxLen < 1e-8) return N;
+          float invmax = inversesqrt(maxLen);
+          vec3 mn = mapN * 2.0 - 1.0;
+          mn.y = -mn.y; // DirectX normal map convention (Source Engine VTF)
+          mn.xy *= strength;
+          return normalize(mat3(T * invmax, B * invmax, N) * mn);
+        }
+      ` : `
+        vec3 perturbNormal(vec3 N, vec3 vp, vec2 uv, vec3 mapN, float strength) { return N; }
+      `;
+      const fsSrc = `${fsHeader}
         precision highp float;
         uniform sampler2D uTex;
+        uniform sampler2D uNormalTex;
+        uniform sampler2D uExpTex;
+        uniform float uHasNormal;
+        uniform float uHasExp;
+        uniform float uUseBaseAlphaMask;
+        uniform float uSpecBoost;
+        uniform float uFallbackExp;
+        uniform float uNormalStrength;
         uniform float uTint;
-        uniform float uMetal;
+        uniform vec3 uEnvTint;
+        uniform vec3 uPhongTint;
         uniform vec3 uSunDir;
         uniform vec3 uSunCol;
         uniform vec3 uSkyCol;
         uniform vec3 uGroundCol;
-        varying vec3 vNorm;
-        varying vec3 vViewPos;
-        varying vec2 vUv;
+        ${fsIn} vec3 vNorm;
+        ${fsIn} vec3 vViewPos;
+        ${fsIn} vec2 vUv;
+        ${fsOutDecl}
+        ${perturbFn}
         void main() {
-          vec4 tex = texture2D(uTex, vUv);
+          vec4 tex = ${texFn}(uTex, vUv);
           vec3 baseCol = tex.rgb;
           vec3 N = normalize(vNorm);
           if (!gl_FrontFacing) N = -N;
           vec3 V = normalize(-vViewPos);
+
+          if (uHasNormal > 0.5 && uNormalStrength > 0.01) {
+            vec3 mapN = ${texFn}(uNormalTex, vUv).rgb;
+            N = perturbNormal(N, vViewPos, vUv, mapN, uNormalStrength);
+          }
+
           vec3 L1 = normalize(uSunDir);
           vec3 L2 = normalize(vec3(-uSunDir.x * 0.65, 0.30, 0.72));
 
           // Source Engine DX9 Half-Lambert + direct key sun preserving glove stitching & gun details
           float halfLamb = dot(N, L1) * 0.5 + 0.5;
-          float diffSun = mix(max(dot(N, L1), 0.0), halfLamb * halfLamb, 0.62);
-          float fillCam = max(dot(N, L2), 0.0) * 0.42;
+          float diffSun = mix(max(dot(N, L1), 0.0), halfLamb * halfLamb, 0.58);
+          float fillCam = max(dot(N, L2), 0.0) * 0.40;
           float hemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
           float ao = mix(0.76, 1.0, smoothstep(-0.85, 0.45, N.y));
 
           vec3 amb = mix(uGroundCol, uSkyCol, hemi) * ao;
-          vec3 diffuseLight = amb + uSunCol * (0.88 * diffSun) + uSkyCol * fillCam;
+          vec3 diffuseLight = amb + uSunCol * (0.86 * diffSun) + uSkyCol * fillCam;
+
+          // Packed Source map: R=Phong exponent, G=albedo tint mask, B=DXT5 specular alpha mask
+          vec3 expSample = ${texFn}(uExpTex, vUv).rgb;
+          float specMask = mix(1.0, expSample.b, uUseBaseAlphaMask * uHasExp);
+          float shininess = mix(uFallbackExp, mix(6.0, 190.0, expSample.r), uHasExp);
+          float albedoMask = mix(0.28, expSample.g, uHasExp);
+          float roughNorm = clamp(shininess / 190.0, 0.0, 1.0);
 
           vec3 H1 = normalize(L1 + V);
-          float lum = dot(baseCol, vec3(0.299, 0.587, 0.114));
-          float specMask = mix(0.04, mix(0.14, 0.44, smoothstep(0.18, 0.78, lum)), uMetal);
-          float shininess = mix(14.0, 42.0, uMetal);
-          float spec = pow(max(dot(N, H1), 0.0), shininess) * specMask;
-          float edgeRim = pow(1.0 - max(dot(N, V), 0.0), 6.0) * mix(0.025, 0.075, uMetal);
+          vec3 H2 = normalize(L2 + V);
+          float NdotV = max(dot(N, V), 0.0);
+          float fresnel = 0.06 + 0.94 * pow(1.0 - NdotV, 4.0);
 
-          vec3 specTint = mix(vec3(1.0), baseCol * 1.35, 0.35 * uMetal);
-          vec3 lit = baseCol * diffuseLight + uSunCol * specTint * spec + (baseCol * 0.55 + uSkyCol * 0.45) * edgeRim;
+          float specL1 = pow(max(dot(N, H1), 0.0), shininess) * uSpecBoost * (0.35 + 0.65 * roughNorm);
+          float specL2 = pow(max(dot(N, H2), 0.0), max(8.0, shininess * 0.5)) * uSpecBoost * 0.25;
+          vec3 specTint = mix(uPhongTint, baseCol * 1.45 + vec3(0.15), albedoMask * 0.55);
+          vec3 specCol = (uSunCol * specL1 + uSkyCol * specL2) * specTint * specMask * (0.45 + 0.55 * fresnel);
+
+          // Analytical per-map cubemap env reflection (makes Deagle chrome, Karambit edge & AWP glass pop)
+          vec3 R = reflect(-V, N);
+          float rHemi = clamp(R.y * 0.5 + 0.5, 0.0, 1.0);
+          float rHoriz = pow(1.0 - abs(R.y), 3.0);
+          vec3 envCol = mix(uGroundCol, uSkyCol, rHemi) + uSunCol * (0.28 * rHoriz);
+          envCol += uSunCol * pow(max(dot(R, L1), 0.0), mix(10.0, 90.0, roughNorm)) * 0.72;
+          vec3 envReflect = envCol * uEnvTint * specMask * (0.22 + 0.78 * fresnel);
+
+          float edgeRim = pow(1.0 - NdotV, 5.5) * mix(0.025, 0.07, uUseBaseAlphaMask);
+          vec3 lit = baseCol * diffuseLight + specCol + envReflect + (baseCol * 0.5 + uSkyCol * 0.5) * edgeRim;
           lit *= uTint;
 
           vec3 mapped = lit / (lit * 0.24 + vec3(0.82));
-          gl_FragColor = vec4(clamp(mapped, 0.0, 1.0), 1.0);
+          ${fsOutAssign} = vec4(clamp(mapped, 0.0, 1.0), 1.0);
         }
       `;
       const compile = (type, src) => {
         const s = gl.createShader(type);
         gl.shaderSource(s, src);
         gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          console.error("CALIBRE shader compile error:", gl.getShaderInfoLog(s));
+        }
         return s;
       };
       const prog = gl.createProgram();
       gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
       gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
       gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        console.error("CALIBRE shader link error:", gl.getProgramInfoLog(prog));
+      }
       this.prog = prog;
       this.loc = {
         aPos: gl.getAttribLocation(prog, "aPos"),
@@ -272,8 +422,17 @@
         uView: gl.getUniformLocation(prog, "uView"),
         uMirrorX: gl.getUniformLocation(prog, "uMirrorX"),
         uTex: gl.getUniformLocation(prog, "uTex"),
+        uNormalTex: gl.getUniformLocation(prog, "uNormalTex"),
+        uExpTex: gl.getUniformLocation(prog, "uExpTex"),
+        uHasNormal: gl.getUniformLocation(prog, "uHasNormal"),
+        uHasExp: gl.getUniformLocation(prog, "uHasExp"),
+        uUseBaseAlphaMask: gl.getUniformLocation(prog, "uUseBaseAlphaMask"),
+        uSpecBoost: gl.getUniformLocation(prog, "uSpecBoost"),
+        uFallbackExp: gl.getUniformLocation(prog, "uFallbackExp"),
+        uNormalStrength: gl.getUniformLocation(prog, "uNormalStrength"),
         uTint: gl.getUniformLocation(prog, "uTint"),
-        uMetal: gl.getUniformLocation(prog, "uMetal"),
+        uEnvTint: gl.getUniformLocation(prog, "uEnvTint"),
+        uPhongTint: gl.getUniformLocation(prog, "uPhongTint"),
         uSunDir: gl.getUniformLocation(prog, "uSunDir"),
         uSunCol: gl.getUniformLocation(prog, "uSunCol"),
         uSkyCol: gl.getUniformLocation(prog, "uSkyCol"),
@@ -283,11 +442,9 @@
       gl.depthFunc(gl.LEQUAL);
     }
 
-    _ensureTexture(key) {
-      if (this.textures[key] || this._pendingFetches.has(`tex_${key}`)) return;
-      const url = TEXTURE_URLS[key];
-      if (!url || !this.gl) return;
-      this._pendingFetches.add(`tex_${key}`);
+    _loadTexInto(cache, tag, key, url) {
+      if (!url || cache[key] || this._pendingFetches.has(`${tag}_${key}`) || !this.gl) return;
+      this._pendingFetches.add(`${tag}_${key}`);
       const img = new Image();
       img.onload = () => {
         const gl = this.gl;
@@ -299,11 +456,20 @@
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.generateMipmap(gl.TEXTURE_2D);
-        this.textures[key] = tex;
-        this._pendingFetches.delete(`tex_${key}`);
+        cache[key] = tex;
+        this._pendingFetches.delete(`${tag}_${key}`);
         if (this.onReady) this.onReady();
       };
+      img.onerror = () => {
+        this._pendingFetches.delete(`${tag}_${key}`);
+      };
       img.src = url;
+    }
+
+    _ensureTexture(key) {
+      this._loadTexInto(this.textures, "tex", key, TEXTURE_URLS[key]);
+      this._loadTexInto(this.normalTextures, "nrm", key, NORMAL_URLS[key]);
+      this._loadTexInto(this.expTextures, "exp", key, EXP_URLS[key]);
     }
 
     ensureMesh(url) {
@@ -414,8 +580,11 @@
       gl.uniform3fv(this.loc.uSkyCol, light.skyCol);
       gl.uniform3fv(this.loc.uGroundCol, light.groundCol);
       gl.disable(gl.CULL_FACE);
+      // Source Engine .cvm triangles use CW winding; X-mirroring flips CW -> CCW.
+      // Sync frontFace so gl_FrontFacing stays true on outer surfaces for both hands.
+      gl.frontFace(opts.rightHand ? gl.CW : gl.CCW);
 
-      const drawObj = (mesh, tint, metalness) => {
+      const drawObj = (mesh) => {
         if (!mesh) return;
         gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ebo);
@@ -425,20 +594,41 @@
         gl.vertexAttribPointer(this.loc.aPos, 3, gl.FLOAT, false, 32, 0);
         gl.vertexAttribPointer(this.loc.aNorm, 3, gl.FLOAT, false, 32, 12);
         gl.vertexAttribPointer(this.loc.aUv, 2, gl.FLOAT, false, 32, 24);
-        gl.uniform1f(this.loc.uTint, tint);
-        gl.uniform1f(this.loc.uMetal, metalness);
         for (const grp of mesh.groups) {
           const tex = this.textures[grp.texKey];
           if (!tex) continue;
+          const mp = MAT_PARAMS[grp.texKey] || MAT_PARAMS.ak47;
+          const nTex = this.normalTextures[grp.texKey];
+          const eTex = this.expTextures[grp.texKey];
+
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, tex);
           gl.uniform1i(this.loc.uTex, 0);
+
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, nTex || this._flatNormal);
+          gl.uniform1i(this.loc.uNormalTex, 1);
+          gl.uniform1f(this.loc.uHasNormal, nTex ? 1.0 : 0.0);
+
+          gl.activeTexture(gl.TEXTURE2);
+          gl.bindTexture(gl.TEXTURE_2D, eTex || this._neutralExp);
+          gl.uniform1i(this.loc.uExpTex, 2);
+          gl.uniform1f(this.loc.uHasExp, eTex ? 1.0 : 0.0);
+
+          gl.uniform1f(this.loc.uUseBaseAlphaMask, mp.baseAlphaMask ? 1.0 : 0.0);
+          gl.uniform1f(this.loc.uSpecBoost, mp.specBoost);
+          gl.uniform1f(this.loc.uFallbackExp, mp.fallbackExp);
+          gl.uniform1f(this.loc.uNormalStrength, mp.nrmStr);
+          gl.uniform1f(this.loc.uTint, mp.tint);
+          gl.uniform3fv(this.loc.uEnvTint, mp.envTint);
+          gl.uniform3fv(this.loc.uPhongTint, mp.phongTint);
+
           gl.drawElements(gl.TRIANGLES, grp.count, gl.UNSIGNED_SHORT, grp.start * 2);
         }
       };
 
-      drawObj(wMesh, 1.04, 1.0);
-      drawObj(aMesh, 0.98, 0.0);
+      drawObj(wMesh);
+      drawObj(aMesh);
       return true;
     }
   }
@@ -704,15 +894,19 @@
       const vm = this._resolveEffectiveViewmodel();
       const rightHand = parseInt(this.cvars.cl_righthand ?? "1", 10) !== 0;
 
-      const bobLower = parseFloat(this.cvars.cl_bob_lower_amt ?? "5");
-      const bobLat = parseFloat(this.cvars.cl_bobamt_lat ?? "0.1");
-      const bobVert = parseFloat(this.cvars.cl_bobamt_vert ?? "0.1");
-      const bobX = this.bobActive ? Math.sin(this._bobPhase) * (0.28 + bobLat * 1.1) : 0;
+      const bobLower = Math.max(5, Math.min(21, parseFloat(this.cvars.cl_bob_lower_amt ?? "5")));
+      const bobLat = Math.max(0.1, Math.min(2.0, parseFloat(this.cvars.cl_bobamt_lat ?? "0.1")));
+      const bobVert = Math.max(0.1, Math.min(2.0, parseFloat(this.cvars.cl_bobamt_vert ?? "0.1")));
+      const shiftL = Math.max(0.5, Math.min(2.0, parseFloat(this.cvars.cl_viewmodel_shift_left_amt ?? "0.5")));
+      const shiftR = Math.max(0.25, Math.min(2.0, parseFloat(this.cvars.cl_viewmodel_shift_right_amt ?? "0.25")));
+      const bobPull = this.bobActive ? ((bobLower - 5) / 16.0) * 1.45 : 0;
+      const shiftScale = 0.72 + ((shiftL + shiftR) * 0.25);
+      const bobX = this.bobActive ? Math.sin(this._bobPhase) * (0.04 + bobLat * 0.62) * shiftScale : 0;
       const bobY = this.bobActive
-        ? Math.abs(Math.cos(this._bobPhase)) * (0.16 + bobVert * 0.9) + Math.max(0, bobLower - 5) * 0.075
+        ? Math.abs(Math.cos(this._bobPhase)) * (0.04 + bobVert * 0.56) + ((bobLower - 5) / 16.0) * 0.58
         : 0;
 
-      const recoilY = this._recoilAmt * (this.weapon === "karambit" ? 1.8 : -0.95);
+      const recoilY = -bobPull + this._recoilAmt * (this.weapon === "karambit" ? 1.8 : -0.95);
       const recoilZ = this._recoilAmt * (this.weapon === "karambit" ? 0.35 : 0.25);
       const recoilPitch = this._recoilAmt * (this.weapon === "karambit" ? -0.09 : 0.055);
 

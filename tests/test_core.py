@@ -359,6 +359,10 @@ class TestHttpApi(unittest.TestCase):
                 ("/assets/models/knife_ct.cvm", "application/octet-stream"),
                 ("/assets/models/knife_t.cvm", "application/octet-stream"),
                 ("/assets/models/tex_ak47.webp", "image/webp"),
+                ("/assets/models/nrm_ct_fbi_glove.webp", "image/webp"),
+                ("/assets/models/nrm_scope_awp.webp", "image/webp"),
+                ("/assets/models/exp_pist_deagle.webp", "image/webp"),
+                ("/assets/models/exp_karam.webp", "image/webp"),
                 ("/assets/hud/svg/knife.svg", "image/svg+xml"),
                 ("/assets/fonts/Stratum2-Bold.ttf", "font/ttf"),
                 ("/assets/scenes/csgo_radar_inferno.png", "image/png"),
@@ -369,6 +373,58 @@ class TestHttpApi(unittest.TestCase):
                     ctype = resp.headers.get("Content-Type", "")
                     self.assertTrue(ctype.startswith(expected_mime), f"{route} Content-Type={ctype}")
                     self.assertGreater(len(resp.read()), 64)
+        finally:
+            runtime.request_shutdown()
+            httpd.server_close()
+
+    def test_all_pro_presets_sharecodes_valid(self) -> None:
+        from calibre.cvar_catalog import PRO_PRESETS
+
+        self.assertGreaterEqual(len(PRO_PRESETS), 8)
+        for pro in PRO_PRESETS:
+            dec = decode_sharecode(pro["sharecode"])
+            self.assertAlmostEqual(
+                float(dec["cl_crosshairsize"]),
+                float(pro["cvars"]["cl_crosshairsize"]),
+                places=1,
+                msg=f"Share code mismatch for {pro['id']}",
+            )
+            self.assertIn("cl_bob_lower_amt", pro["cvars"])
+            self.assertIn("cl_hud_color", pro["cvars"])
+
+    def test_cfg_compare_sections_and_endpoint(self) -> None:
+        from calibre.cfg_parser import compare_configs
+
+        left = 'cl_crosshairsize "2"\nsensitivity "1.5"\nbind "space" "+jump"\nalias "+jt" "+jump"\n'
+        right = 'cl_crosshairsize "1.5"\nsensitivity "1.5"\nviewmodel_fov "68"\nbind "space" "+duck"\nbind "v" "noclip"\n'
+        res = compare_configs(left, right)
+        sec_ids = {s["id"]: s for s in res["sections"]}
+        self.assertIn("crosshair", sec_ids)
+        self.assertIn("viewmodel", sec_ids)
+        self.assertIn("binds", sec_ids)
+        self.assertIn("aliases", sec_ids)
+        self.assertNotIn("mouse", sec_ids)
+        self.assertEqual(sec_ids["viewmodel"]["added"], 1)
+        self.assertEqual(sec_ids["crosshair"]["changed"], 1)
+        self.assertEqual(sec_ids["aliases"]["removed"], 1)
+
+        httpd, port, runtime = start_server(port=0, auto_shutdown=False)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            payload = json.dumps({"left_text": left, "right_text": right, "right_name": "b.cfg"}).encode("utf-8")
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/cfg/compare",
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with opener.open(req) as resp:
+                self.assertEqual(resp.status, 200)
+                data = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(data["right_name"], "b.cfg")
+                self.assertEqual(data["total"], res["total"])
         finally:
             runtime.request_shutdown()
             httpd.server_close()

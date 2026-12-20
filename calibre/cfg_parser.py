@@ -448,6 +448,118 @@ def compute_diff(original_text: str, new_text: str, filename: str = "autoexec.cf
     }
 
 
+def _norm_cfg_val(v: str | None) -> str:
+    if v is None:
+        return ""
+    s = str(v).strip()
+    try:
+        fv = float(s)
+        if abs(fv - round(fv)) < 1e-6:
+            return str(int(round(fv)))
+        return f"{fv:.4f}".rstrip("0").rstrip(".")
+    except ValueError:
+        return s
+
+
+def compare_configs(left_text: str, right_text: str) -> dict[str, Any]:
+    """Structured section-by-section semantic diff between two CS:GO .cfg texts."""
+    left = parse_cfg(left_text)
+    right = parse_cfg(right_text)
+
+    section_order = [
+        "crosshair",
+        "viewmodel",
+        "hud",
+        "mouse",
+        "network",
+        "audio",
+        "video",
+        "binds",
+        "aliases",
+        "other",
+    ]
+    sections: dict[str, list[dict[str, str]]] = {s: [] for s in section_order}
+
+    all_cvars = sorted(set(left.cvars.keys()) | set(right.cvars.keys()))
+    for k in all_cvars:
+        lv = left.cvars.get(k)
+        rv = right.cvars.get(k)
+        if lv is not None and rv is not None and _norm_cfg_val(lv) == _norm_cfg_val(rv):
+            continue
+        meta = CVAR_BY_NAME.get(k)
+        sec = meta["section"] if meta and meta.get("section") in sections else "other"
+        if lv is None:
+            status = "added"
+        elif rv is None:
+            status = "removed"
+        else:
+            status = "changed"
+        sections[sec].append({
+            "key": k,
+            "kind": "cvar",
+            "status": status,
+            "left": "" if lv is None else str(lv),
+            "right": "" if rv is None else str(rv),
+        })
+
+    for key in sorted(set(left.binds.keys()) | set(right.binds.keys())):
+        lv = left.binds.get(key)
+        rv = right.binds.get(key)
+        if lv is not None and rv is not None and lv.strip() == rv.strip():
+            continue
+        status = "added" if lv is None else ("removed" if rv is None else "changed")
+        sections["binds"].append({
+            "key": key,
+            "kind": "bind",
+            "status": status,
+            "left": "" if lv is None else str(lv),
+            "right": "" if rv is None else str(rv),
+        })
+
+    for name in sorted(set(left.aliases.keys()) | set(right.aliases.keys())):
+        lv = left.aliases.get(name)
+        rv = right.aliases.get(name)
+        if lv is not None and rv is not None and lv.strip() == rv.strip():
+            continue
+        status = "added" if lv is None else ("removed" if rv is None else "changed")
+        sections["aliases"].append({
+            "key": name,
+            "kind": "alias",
+            "status": status,
+            "left": "" if lv is None else str(lv),
+            "right": "" if rv is None else str(rv),
+        })
+
+    out_sections = []
+    total_added = total_removed = total_changed = 0
+    for sec in section_order:
+        rows = sections[sec]
+        if not rows:
+            continue
+        added = sum(1 for r in rows if r["status"] == "added")
+        removed = sum(1 for r in rows if r["status"] == "removed")
+        changed = sum(1 for r in rows if r["status"] == "changed")
+        total_added += added
+        total_removed += removed
+        total_changed += changed
+        out_sections.append({
+            "id": sec,
+            "added": added,
+            "removed": removed,
+            "changed": changed,
+            "rows": rows,
+        })
+
+    return {
+        "total_added": total_added,
+        "total_removed": total_removed,
+        "total_changed": total_changed,
+        "total": total_added + total_removed + total_changed,
+        "sections": out_sections,
+        "right_parsed": right.to_dict(),
+    }
+
+
 def analyze_config(parsed: ParsedConfig) -> list[dict[str, str]]:
     """Detect conflicts, missing esports best practices, and risky settings."""
     issues: list[dict[str, str]] = []

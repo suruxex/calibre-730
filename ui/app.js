@@ -890,6 +890,13 @@
       state.mouseDpi = profile.dpi;
       $("#mouse-dpi").value = profile.dpi;
     }
+    if (scope === "all" && profile.aspect && vmStage) {
+      vmStage.setAspect(profile.aspect);
+      $$("#vm-aspect-switcher .v-pill").forEach((b) =>
+        b.classList.toggle("active", b.dataset.aspect === profile.aspect)
+      );
+      updateVmLiveSpec();
+    }
     renderAllControls();
     renderKeyboardMatrix();
     renderMacrosAndAliases();
@@ -1908,6 +1915,38 @@
         if (state.netconConnected && state.netconAutoPush) pushAllToNetcon();
       })
     );
+    $$("[data-bob-preset]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const bp = btn.dataset.bobPreset;
+        if (bp === "frozen") {
+          Object.assign(state.cvars, {
+            cl_bob_lower_amt: "5",
+            cl_bobamt_lat: "0.1",
+            cl_bobamt_vert: "0.1",
+            cl_viewmodel_shift_left_amt: "0.5",
+            cl_viewmodel_shift_right_amt: "0.25",
+          });
+        } else if (bp === "default") {
+          Object.assign(state.cvars, {
+            cl_bob_lower_amt: "21",
+            cl_bobamt_lat: "0.4",
+            cl_bobamt_vert: "0.25",
+            cl_viewmodel_shift_left_amt: "1.5",
+            cl_viewmodel_shift_right_amt: "0.75",
+          });
+        }
+        $$("[data-bob-preset]").forEach((b) => b.classList.toggle("active", b === btn));
+        if (vmStage && !vmStage.bobActive) {
+          vmStage.setBobSim(true);
+          const bb = $("#btn-vm-bob");
+          if (bb) bb.classList.add("active");
+        }
+        renderAllControls();
+        updateVmLiveSpec();
+        scheduleSerialize();
+        if (state.netconConnected && state.netconAutoPush) pushAllToNetcon();
+      })
+    );
     $$("[data-hud-preset]").forEach((btn) =>
       btn.addEventListener("click", () => {
         const hp = btn.dataset.hudPreset;
@@ -2061,6 +2100,149 @@
     });
 
     $("#btn-file-menu").addEventListener("click", () => { renderSteamDiscoveryModal(); openModal("modal-files"); });
+
+    // Semantic Two-.cfg Diff & Selective Section Merge
+    let lastCfgDiffResult = null;
+    const renderCfgDiffDiscovered = () => {
+      const box = $("#cfgdiff-discovered");
+      if (!box) return;
+      box.innerHTML = "";
+      const env = state.environment || {};
+      const allFiles = [];
+      const skipRe = /^(ai|config\.360|config_default|controller.*|default|entity|game|game360|gamemode_.*|listenserver|server|undo360.*|valve)\.cfg$/i;
+      for (const acc of env.accounts || []) {
+        for (const f of acc.files || []) allFiles.push({ label: `${acc.persona_name}/${f.name}`, path: f.path });
+      }
+      for (const f of env.local_files || []) {
+        allFiles.push({ label: `local/${f.name}`, path: f.path });
+      }
+      for (const gd of env.game_cfg_dirs || []) {
+        for (const f of gd.files || []) {
+          if (!skipRe.test(f.name)) allFiles.push({ label: `${gd.label}/${f.name}`, path: f.path });
+        }
+      }
+      for (const item of allFiles.slice(0, 10)) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "file-chip";
+        chip.textContent = item.label;
+        chip.addEventListener("click", () => runCfgDiff({ right_path: item.path }));
+        box.appendChild(chip);
+      }
+    };
+
+    const renderCfgDiffResult = (res) => {
+      lastCfgDiffResult = res;
+      const statsEl = $("#cfgdiff-stats");
+      const secEl = $("#cfgdiff-sections");
+      const applyBtn = $("#btn-cfgdiff-apply");
+      $("#cfgdiff-name-a").textContent = state.activeFileName || "autoexec.cfg";
+      $("#cfgdiff-name-b").textContent = res.right_name || "compare.cfg";
+      statsEl.innerHTML = `<span class="c-mint">+${res.total_added}</span> <span class="c-amber">~${res.total_changed}</span> <span style="color:var(--crimson)">-${res.total_removed}</span>`;
+      secEl.innerHTML = "";
+      if (!res.sections || !res.sections.length) {
+        secEl.innerHTML = `<div class="muted-small" style="padding:14px 4px">${escapeHtml(t("cfgdiff_same"))}</div>`;
+        applyBtn.disabled = true;
+        return;
+      }
+      for (const sec of res.sections) {
+        const card = document.createElement("div");
+        card.className = "diff-sec-card";
+        const secLabel = t(`sec_${sec.id}`) || sec.id.toUpperCase();
+        const rowsHtml = sec.rows.map((r) => `
+          <tr class="${r.status}">
+            <td>${escapeHtml(r.key)}</td>
+            <td>${r.left ? escapeHtml(r.left) : "—"}</td>
+            <td>${r.right ? escapeHtml(r.right) : "—"}</td>
+          </tr>
+        `).join("");
+        card.innerHTML = `
+          <div class="diff-sec-head">
+            <label>
+              <input type="checkbox" class="cfgdiff-sec-chk" data-sec="${escapeHtml(sec.id)}" checked />
+              <span>${escapeHtml(secLabel)}</span>
+            </label>
+            <span class="muted-small">+${sec.added} / ~${sec.changed} / -${sec.removed}</span>
+          </div>
+          <table class="diff-sec-table"><tbody>${rowsHtml}</tbody></table>
+        `;
+        secEl.appendChild(card);
+      }
+      const syncApplyDisabled = () => {
+        const any = $$(".cfgdiff-sec-chk").some((c) => c.checked);
+        applyBtn.disabled = !any;
+      };
+      $$(".cfgdiff-sec-chk").forEach((c) => c.addEventListener("change", syncApplyDisabled));
+      syncApplyDisabled();
+    };
+
+    const runCfgDiff = async (opts) => {
+      try {
+        const res = await api("/api/cfg/compare", {
+          left_text: state.bufferRawText || $("#raw-cfg-editor").value || "",
+          ...opts,
+        });
+        renderCfgDiffResult(res);
+      } catch (err) {
+        toast(err.message || "Compare failed", "error");
+      }
+    };
+
+    const openDiffBtn = $("#btn-open-cfg-diff");
+    if (openDiffBtn) {
+      openDiffBtn.addEventListener("click", () => {
+        $("#cfgdiff-name-a").textContent = state.activeFileName || "autoexec.cfg";
+        $("#cfgdiff-name-b").textContent = "—";
+        $("#cfgdiff-stats").innerHTML = "";
+        $("#cfgdiff-sections").innerHTML = `<div class="muted-small" style="padding:14px 4px">${escapeHtml(t("cfgdiff_empty"))}</div>`;
+        $("#btn-cfgdiff-apply").disabled = true;
+        renderCfgDiffDiscovered();
+        openModal("modal-cfg-diff");
+      });
+    }
+    const pickDiffBtn = $("#btn-cfgdiff-pick");
+    if (pickDiffBtn) {
+      pickDiffBtn.addEventListener("click", async () => {
+        const picked = await api("/api/pick-file", { initial_dir: state.activeFilePath });
+        if (picked && picked.path) await runCfgDiff({ right_path: picked.path });
+      });
+    }
+    const pasteDiffBtn = $("#btn-cfgdiff-run-paste");
+    if (pasteDiffBtn) {
+      pasteDiffBtn.addEventListener("click", async () => {
+        const rawB = $("#cfgdiff-paste-b").value || "";
+        if (!rawB.trim()) return;
+        await runCfgDiff({ right_text: rawB, right_name: "pasted.cfg" });
+      });
+    }
+    const applyDiffBtn = $("#btn-cfgdiff-apply");
+    if (applyDiffBtn) {
+      applyDiffBtn.addEventListener("click", () => {
+        if (!lastCfgDiffResult) return;
+        const checked = new Set($$(".cfgdiff-sec-chk").filter((c) => c.checked).map((c) => c.dataset.sec));
+        if (!checked.size) return;
+        for (const sec of lastCfgDiffResult.sections || []) {
+          if (!checked.has(sec.id)) continue;
+          for (const r of sec.rows) {
+            if (r.status === "removed") continue;
+            if (r.kind === "cvar") {
+              state.cvars[r.key] = r.right;
+            } else if (r.kind === "bind") {
+              state.binds[r.key] = r.right;
+            } else if (r.kind === "alias") {
+              state.aliases[r.key] = r.right;
+            }
+          }
+        }
+        renderAllControls();
+        renderKeyboardMatrix();
+        renderMacrosAndAliases();
+        updateVmLiveSpec();
+        scheduleSerialize();
+        closeModal("modal-cfg-diff");
+        toast(`${t("cfgdiff_merged")} ${lastCfgDiffResult.right_name || "compare.cfg"}`);
+      });
+    }
     $("#btn-diag").addEventListener("click", () => { renderDiagnosticsModal(); openModal("modal-diag"); });
     $("#btn-backups").addEventListener("click", () => { renderBackupsModal(); openModal("modal-backups"); });
     $("#btn-prefs").addEventListener("click", () => openBackupConsentModal());
