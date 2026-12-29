@@ -341,6 +341,9 @@ class TestHttpApi(unittest.TestCase):
         for svg_name in ("health.svg", "shield.svg", "ct_logo.svg", "t_logo.svg", "ak47.svg", "awp.svg", "deagle.svg", "karambit.svg", "knife.svg", "knife_t.svg", "incgrenade.svg", "c4.svg", "defuser.svg"):
             self.assertTrue((svg_dir / svg_name).exists(), f"Missing SVG asset: {svg_name}")
 
+        for hud_png in ("hud_cross.png", "hud_armor_helmet.png", "hud_bullet.png", "hud_defuser.png", "hud_zone_a.png", "hud_zone_b.png", "tc_bg_ct.png", "tc_bg_t.png", "tc_dead.png", "tc_bot.png"):
+            self.assertTrue((ROOT / "assets" / "hud" / hud_png).exists(), f"Missing Valve HUD PNG: {hud_png}")
+
         fonts_dir = ROOT / "assets" / "fonts"
         for f_name in ("Stratum2-Bold.ttf", "Stratum2-BoldMono.ttf", "Stratum2-Medium.ttf", "Stratum2-Regular.ttf"):
             self.assertTrue((fonts_dir / f_name).exists(), f"Missing font asset: {f_name}")

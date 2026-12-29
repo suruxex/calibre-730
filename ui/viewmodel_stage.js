@@ -150,8 +150,19 @@
     "4:3b": { offW: 1440, offH: 1080, stretch: false, label: "1280×960 · 4:3 BB" },
   };
 
-  // Genuine CS:GO Panorama vector SVGs & radar PNGs extracted from pak01_dir.vpk
+  // Genuine CS:GO Panorama vector SVGs & official Valve HUD PNGs extracted from pak01_dir.vpk
   const HUD_ICON_URLS = {
+    hud_cross: "/assets/hud/hud_cross.png",
+    hud_armor_helmet: "/assets/hud/hud_armor_helmet.png",
+    hud_shield: "/assets/hud/hud_shield.png",
+    hud_bullet: "/assets/hud/hud_bullet.png",
+    hud_defuser: "/assets/hud/hud_defuser.png",
+    hud_zone_a: "/assets/hud/hud_zone_a.png",
+    hud_zone_b: "/assets/hud/hud_zone_b.png",
+    tc_bg_ct: "/assets/hud/tc_bg_ct.png",
+    tc_bg_t: "/assets/hud/tc_bg_t.png",
+    tc_dead: "/assets/hud/tc_dead.png",
+    tc_bot: "/assets/hud/tc_bot.png",
     health: "/assets/hud/svg/health.svg",
     shield: "/assets/hud/svg/shield.svg",
     helmet: "/assets/hud/svg/helmet.svg",
@@ -1007,11 +1018,11 @@
       ctx.closePath();
       ctx.fill();
 
-      ctx.font = "700 8px 'Stratum2', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(235, 92, 62, 0.92)";
-      ctx.fillText("A", cx - radarSize * 0.22, cy - radarSize * 0.26);
-      ctx.fillText("B", cx + radarSize * 0.28, cy - radarSize * 0.06);
+      // Official Valve CS:GO bomb site A / B radar markers
+      const za = this._imgs.hud_hud_zone_a;
+      const zb = this._imgs.hud_hud_zone_b;
+      if (za && za.complete && za.naturalWidth) ctx.drawImage(za, cx - radarSize * 0.26, cy - radarSize * 0.34, 8, 12.5);
+      if (zb && zb.complete && zb.naturalWidth) ctx.drawImage(zb, cx + radarSize * 0.24, cy - radarSize * 0.12, 8, 12.5);
 
       ctx.fillStyle = "rgba(0,0,0,0.75)";
       ctx.beginPath();
@@ -1028,13 +1039,7 @@
 
       ctx.restore();
 
-      // Subtle authentic radar rim (no harsh white ring)
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radarSize / 2, 0, Math.PI * 2);
-      ctx.stroke();
-
+      // Exact CS:GO radar — soft dark outer fade only, no bright white ring
       ctx.font = "600 9.5px 'Stratum2', 'Segoe UI', sans-serif";
       ctx.fillStyle = "rgba(244, 247, 250, 0.94)";
       ctx.shadowColor = "rgba(0,0,0,0.92)";
@@ -1091,199 +1096,231 @@
       const radarSize = Math.round(98 * radarSizeCvar * (0.72 + hudScale * 0.28));
       this._drawRealRadar(ctx, hudColor, bgAlpha, sx, sy, radarSize);
 
-      // 2. MONEY WIDGET (HudMoney — floating crisp white Stratum2 text, zero bulky box)
-      const moneyY = sy + radarSize + (this.team === "t" && parseInt(this.cvars.cl_hud_bomb_under_radar ?? "1", 10) !== 0 ? 40 : 28);
+      // 2. MONEY WIDGET (Exact CS:GO subtle dark backing + crisp Stratum2 $3450)
+      const moneyY = sy + radarSize + (this.team === "t" && parseInt(this.cvars.cl_hud_bomb_under_radar ?? "1", 10) !== 0 ? 38 : 22);
+      const moneyW = Math.round(74 * hudScale);
+      const moneyH = Math.round(20 * hudScale);
+      const mGrad = ctx.createLinearGradient(sx - 4, 0, sx + moneyW, 0);
+      mGrad.addColorStop(0, `rgba(0, 0, 0, ${0.28 + bgAlpha * 0.34})`);
+      mGrad.addColorStop(0.75, `rgba(0, 0, 0, ${0.18 + bgAlpha * 0.24})`);
+      mGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = mGrad;
+      ctx.fillRect(sx - 4, moneyY, moneyW + 4, moneyH);
       ctx.textAlign = "left";
       ctx.shadowColor = "rgba(0,0,0,0.92)";
-      ctx.shadowBlur = 3;
+      ctx.shadowBlur = 2.5;
       ctx.font = `700 ${Math.round(14.5 * hudScale)}px 'Stratum2', 'Segoe UI', sans-serif`;
       ctx.fillStyle = hudColor.fill;
-      ctx.fillText("$3450", sx + 4, moneyY + Math.round(4 * hudScale));
+      ctx.fillText("$3450", sx + 4, moneyY + Math.round(15 * hudScale));
       ctx.shadowBlur = 0;
 
-      // 3. TEAM COUNTER & ROUND TIMER (Authentic CS:GO HudTeamCounter)
+      // 3. TEAM COUNTER & ROUND TIMER (Exact CS:GO 2-row avatar squares + 1:50 / 7 | 16 center)
       const cxMid = offW / 2;
-      const pcY = playercountBottom ? offH - sy - Math.round(30 * hudScale) : Math.max(2, sy - 4);
-      const timerW = 46 * hudScale;
-      const topRowH = 14 * hudScale;
-      const botRowH = 13 * hudScale;
-      const totH = topRowH + botRowH + 1;
+      const pcY = playercountBottom ? offH - sy - Math.round(38 * hudScale) : Math.max(0, sy - 7);
+      const timerW = 54 * hudScale;
+      const rowH = 18 * hudScale;
+      const gap = 1.5 * hudScale;
+      const totH = rowH * 2 + gap;
 
-      ctx.fillStyle = `rgba(12, 14, 18, ${0.58 + bgAlpha * 0.28})`;
-      ctx.fillRect(cxMid - timerW / 2, pcY, timerW, topRowH);
-      ctx.fillStyle = `rgba(54, 88, 122, ${0.58 + bgAlpha * 0.25})`;
-      ctx.fillRect(cxMid - timerW / 2, pcY + topRowH + 1, timerW / 2 - 0.5, botRowH);
-      ctx.fillStyle = `rgba(130, 102, 50, ${0.58 + bgAlpha * 0.25})`;
-      ctx.fillRect(cxMid + 0.5, pcY + topRowH + 1, timerW / 2 - 0.5, botRowH);
+      ctx.fillStyle = `rgba(14, 16, 20, ${0.68 + bgAlpha * 0.22})`;
+      ctx.fillRect(cxMid - timerW / 2, pcY, timerW, rowH);
+      ctx.fillRect(cxMid - timerW / 2, pcY + rowH + gap, timerW, rowH);
+      ctx.fillStyle = "rgba(255,255,255,0.10)";
+      ctx.fillRect(cxMid - 0.5, pcY + rowH + gap + 2, 1, rowH - 4);
 
       ctx.textAlign = "center";
       ctx.shadowColor = "rgba(0,0,0,0.9)";
-      ctx.shadowBlur = 2;
-      ctx.font = `700 ${Math.round(11 * hudScale)}px 'Stratum2Mono', 'Stratum2', sans-serif`;
+      ctx.shadowBlur = 1.5;
+      ctx.font = `700 ${Math.round(12.5 * hudScale)}px 'Stratum2Mono', 'Stratum2', sans-serif`;
       ctx.fillStyle = "#ffffff";
-      ctx.fillText("1:50", cxMid, pcY + 10.5 * hudScale);
-      ctx.font = `700 ${Math.round(9.5 * hudScale)}px 'Stratum2Mono', 'Stratum2', sans-serif`;
-      ctx.fillStyle = "#d9ecff";
-      ctx.fillText("7", cxMid - timerW / 4, pcY + topRowH + 10.5 * hudScale);
-      ctx.fillStyle = "#ffe5ad";
-      ctx.fillText("16", cxMid + timerW / 4, pcY + topRowH + 10.5 * hudScale);
+      ctx.fillText("1:50", cxMid, pcY + 13.5 * hudScale);
+      ctx.font = `700 ${Math.round(11.5 * hudScale)}px 'Stratum2Mono', 'Stratum2', sans-serif`;
+      ctx.fillStyle = "#b9d4ee";
+      ctx.fillText("7", cxMid - timerW / 4, pcY + rowH + gap + 13 * hudScale);
+      ctx.fillStyle = "#f2c96e";
+      ctx.fillText("16", cxMid + timerW / 4, pcY + rowH + gap + 13 * hudScale);
       ctx.shadowBlur = 0;
 
       if (showNumericAlive) {
         const bw = 38 * hudScale;
-        ctx.fillStyle = `rgba(12, 22, 34, ${0.42 + bgAlpha * 0.34})`;
-        ctx.fillRect(cxMid - timerW / 2 - bw - 2, pcY, bw, totH);
-        ctx.fillStyle = `rgba(34, 26, 12, ${0.42 + bgAlpha * 0.34})`;
-        ctx.fillRect(cxMid + timerW / 2 + 2, pcY, bw, totH);
-        this._drawSvgByHeight(ctx, "ct_logo", cxMid - timerW / 2 - bw * 0.58, pcY + 7 * hudScale, 12 * hudScale, "#a8d2ff", "solid", true);
-        this._drawSvgByHeight(ctx, "t_logo", cxMid + timerW / 2 + bw * 0.58, pcY + 7 * hudScale, 12 * hudScale, "#f5ca7d", "solid", false);
-        ctx.font = `700 ${Math.round(16 * hudScale)}px 'Stratum2Mono', 'Stratum2', sans-serif`;
-        ctx.fillStyle = "#b5daff";
-        ctx.fillText("5", cxMid - timerW / 2 - bw * 0.28, pcY + totH * 0.72);
-        ctx.fillStyle = "#ffe0a3";
-        ctx.fillText("5", cxMid + timerW / 2 + bw * 0.28, pcY + totH * 0.72);
+        ctx.fillStyle = `rgba(22, 34, 48, ${0.62 + bgAlpha * 0.24})`;
+        ctx.fillRect(cxMid - timerW / 2 - bw - gap, pcY, bw, totH);
+        ctx.fillStyle = `rgba(48, 38, 18, ${0.62 + bgAlpha * 0.24})`;
+        ctx.fillRect(cxMid + timerW / 2 + gap, pcY, bw, totH);
+        const ctTile = this._imgs.hud_tc_bg_ct;
+        const tTile = this._imgs.hud_tc_bg_t;
+        if (ctTile && ctTile.complete) ctx.drawImage(ctTile, cxMid - timerW / 2 - bw - gap + 2, pcY + (totH - 15 * hudScale) / 2, 15 * hudScale, 15 * hudScale);
+        if (tTile && tTile.complete) ctx.drawImage(tTile, cxMid + timerW / 2 + bw - 16 * hudScale, pcY + (totH - 15 * hudScale) / 2, 15 * hudScale, 15 * hudScale);
+        ctx.font = `700 ${Math.round(17 * hudScale)}px 'Stratum2Mono', 'Stratum2', sans-serif`;
+        ctx.fillStyle = "#b9d4ee";
+        ctx.fillText("5", cxMid - timerW / 2 - bw * 0.30, pcY + totH * 0.68);
+        ctx.fillStyle = "#f2c96e";
+        ctx.fillText("5", cxMid + timerW / 2 + bw * 0.30, pcY + totH * 0.68);
       } else {
-        // Classic CS:GO compact alive avatar tiles on both sides of timer
-        const slot = Math.round(15 * hudScale);
-        const gap = 1.5;
-        const ctAlive = [true, true, true, true, false];
-        const tAlive = [true, true, true, true, true];
-        for (let i = 0; i < 5; i++) {
-          const xL = cxMid - timerW / 2 - 3 - (i + 1) * (slot + gap);
-          const xR = cxMid + timerW / 2 + 3 + i * (slot + gap);
-          const aL = ctAlive[i];
-          const aR = tAlive[i];
-          ctx.fillStyle = aL ? `rgba(54, 92, 130, ${0.60 + bgAlpha * 0.25})` : "rgba(18, 22, 26, 0.55)";
-          ctx.fillRect(xL, pcY, slot, totH);
-          ctx.fillStyle = aR ? `rgba(128, 102, 52, ${0.60 + bgAlpha * 0.25})` : "rgba(18, 22, 26, 0.55)";
-          ctx.fillRect(xR, pcY, slot, totH);
-          ctx.strokeStyle = aL ? "rgba(146, 197, 255, 0.45)" : "rgba(255,255,255,0.08)";
-          ctx.lineWidth = 0.8;
-          ctx.strokeRect(xL + 0.4, pcY + 0.4, slot - 0.8, totH - 0.8);
-          ctx.strokeStyle = aR ? "rgba(245, 202, 125, 0.45)" : "rgba(255,255,255,0.08)";
-          ctx.strokeRect(xR + 0.4, pcY + 0.4, slot - 0.8, totH - 0.8);
-          this._drawHudTintedIcon(ctx, "ct_logo", xL + 2.5, pcY + 5 * hudScale, slot - 5, slot - 5, aL ? "#d5eaff" : "rgba(160,175,190,0.28)", "solid");
-          this._drawHudTintedIcon(ctx, "t_logo", xR + 2.5, pcY + 5 * hudScale, slot - 5, slot - 5, aR ? "#ffecc4" : "rgba(180,170,150,0.28)", "solid");
+        // Real Valve 2-row TeamCounter squares (3 top + 2 bottom each side) using tc_bg_ct.png & tc_bg_t.png
+        const av = rowH;
+        const ctImg = this._imgs.hud_tc_bg_ct;
+        const tImg = this._imgs.hud_tc_bg_t;
+        const deadImg = this._imgs.hud_tc_dead;
+        const botImg = this._imgs.hud_tc_bot;
+        const drawAvatar = (x, y, side, isAlive, isBot, isDeadRed) => {
+          ctx.fillStyle = side === "ct" ? "rgba(38, 62, 82, 0.85)" : "rgba(116, 98, 56, 0.85)";
+          ctx.fillRect(x, y, av, av);
+          const bg = side === "ct" ? ctImg : tImg;
+          if (bg && bg.complete && bg.naturalWidth) {
+            ctx.save();
+            ctx.globalAlpha = isAlive ? 0.96 : 0.25;
+            ctx.drawImage(bg, x + 0.8, y + 0.8, av - 1.6, av - 1.6);
+            ctx.restore();
+          }
+          if (isBot && botImg && botImg.complete && botImg.naturalWidth) {
+            ctx.drawImage(botImg, x + 2, y + 2, av - 4, av - 4);
+          }
+          if (isDeadRed) {
+            ctx.fillStyle = "rgba(175, 16, 16, 0.72)";
+            ctx.fillRect(x + 1, y + 1, av - 2, av - 2);
+          } else if (!isAlive && deadImg && deadImg.complete && deadImg.naturalWidth) {
+            ctx.fillStyle = "rgba(10, 12, 16, 0.78)";
+            ctx.fillRect(x + 1, y + 1, av - 2, av - 2);
+            ctx.drawImage(deadImg, x + 3, y + 3, av - 6, av - 6);
+          }
+          ctx.strokeStyle = side === "ct" ? "rgba(178, 212, 238, 0.82)" : "rgba(244, 218, 152, 0.86)";
+          ctx.lineWidth = 0.9;
+          ctx.strokeRect(x + 0.45, y + 0.45, av - 0.9, av - 0.9);
+        };
+
+        // Top row: 3 CT (left) & 3 T (right)
+        for (let i = 0; i < 3; i++) {
+          drawAvatar(cxMid - timerW / 2 - gap - (i + 1) * (av + gap), pcY, "ct", true, i === 2, false);
+          drawAvatar(cxMid + timerW / 2 + gap + i * (av + gap), pcY, "t", i !== 2, false, i === 2);
+        }
+        // Bottom row: 2 CT (left) & 2 T (right)
+        for (let i = 0; i < 2; i++) {
+          drawAvatar(cxMid - timerW / 2 - gap - (i + 1) * (av + gap), pcY + rowH + gap, "ct", true, false, false);
+          drawAvatar(cxMid + timerW / 2 + gap + i * (av + gap), pcY + rowH + gap, "t", i !== 1, false, false);
         }
       }
 
-      // 4. HEALTH & ARMOR (Exact CS:GO bottom-left edge fade bar: + 100 ▬▬  🛡 100 ▬▬)
-      const panelH = Math.round(25 * hudScale);
-      const hy = offH - sy - panelH + 4;
-      const healthW = Math.round(210 * hudScale);
+      // 4. HEALTH & ARMOR (Exact Valve icon-cross1.png + icon-armor-helmet.png + thick 5.5px bars!)
+      const panelH = Math.round(28 * hudScale);
+      const hy = offH - sy - panelH + 6;
+      const healthW = Math.round(224 * hudScale);
       const gradL = ctx.createLinearGradient(0, 0, sx + healthW, 0);
-      gradL.addColorStop(0, `rgba(0, 0, 0, ${0.42 + bgAlpha * 0.36})`);
-      gradL.addColorStop(0.55, `rgba(0, 0, 0, ${0.28 + bgAlpha * 0.30})`);
+      gradL.addColorStop(0, `rgba(0, 0, 0, ${0.42 + bgAlpha * 0.28})`);
+      gradL.addColorStop(0.65, `rgba(0, 0, 0, ${0.30 + bgAlpha * 0.22})`);
       gradL.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = gradL;
       ctx.fillRect(0, hy, sx + healthW, panelH);
 
-      const icSize = Math.round(12 * hudScale);
-      const haFont = `700 ${Math.round(18.5 * hudScale)}px 'Stratum2', 'Stratum2Mono', sans-serif`;
-      const barW = Math.round(40 * hudScale);
-      const barH = Math.max(2, Math.round(3.6 * hudScale));
+      const icSize = Math.round(13.5 * hudScale);
+      const haFont = `700 ${Math.round(20.5 * hudScale)}px 'Stratum2', 'Stratum2Mono', sans-serif`;
+      const barW = Math.round(50 * hudScale);
+      const barH = Math.max(4, Math.round(5.5 * hudScale));
       const barY = hy + Math.round((panelH - barH) / 2);
 
-      // Health
-      this._drawHudTintedIcon(ctx, "health", sx + 4 * hudScale, hy + (panelH - icSize) / 2, icSize, icSize, hudColor.fill, "solid");
+      // Health cross (official Valve png tinted with glass transparency)
+      this._drawHudTintedIcon(ctx, "hud_cross", sx + 4 * hudScale, hy + (panelH - icSize) / 2, icSize, icSize, hudColor.fill, "glass");
       ctx.font = haFont;
       ctx.fillStyle = hudColor.fill;
       ctx.textAlign = "left";
-      ctx.shadowColor = "rgba(0,0,0,0.92)";
-      ctx.shadowBlur = 2.5;
-      ctx.fillText("100", sx + (8 + 12) * hudScale, hy + panelH * 0.76);
+      ctx.shadowColor = "rgba(0,0,0,0.85)";
+      ctx.shadowBlur = 2;
+      ctx.fillText("100", sx + (8 + 13.5) * hudScale, hy + panelH * 0.75);
       if (showHealthBar) {
         ctx.shadowBlur = 0;
-        const hpBarX = sx + Math.round(52 * hudScale);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+        const hpBarX = sx + Math.round(57 * hudScale);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
         ctx.fillRect(hpBarX, barY, barW, barH);
         ctx.fillStyle = hudColor.fill;
         ctx.fillRect(hpBarX, barY, barW, barH);
       }
 
-      // Armor + horizontal bar
-      const armX = sx + Math.round((showHealthBar ? 104 : 68) * hudScale);
+      // Armor + Helmet shield (official Valve png tinted with glass transparency)
+      const armX = sx + Math.round((showHealthBar ? 116 : 70) * hudScale);
       ctx.shadowBlur = 0;
-      this._drawHudTintedIcon(ctx, "shield", armX, hy + (panelH - icSize) / 2, icSize, icSize, hudColor.fill, "solid");
-      ctx.shadowColor = "rgba(0,0,0,0.92)";
-      ctx.shadowBlur = 2.5;
-      ctx.fillText("100", armX + icSize + 4 * hudScale, hy + panelH * 0.76);
+      const armH = Math.round(icSize * 1.12);
+      this._drawHudTintedIcon(ctx, "hud_armor_helmet", armX, hy + (panelH - armH) / 2, icSize, armH, hudColor.fill, "glass");
+      ctx.shadowColor = "rgba(0,0,0,0.85)";
+      ctx.shadowBlur = 2;
+      ctx.fillText("100", armX + icSize + 4 * hudScale, hy + panelH * 0.75);
       if (showHealthBar) {
         ctx.shadowBlur = 0;
-        const armBarX = armX + icSize + Math.round(36 * hudScale);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+        const armBarX = armX + icSize + Math.round(39 * hudScale);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
         ctx.fillRect(armBarX, barY, barW, barH);
         ctx.fillStyle = hudColor.fill;
         ctx.fillRect(armBarX, barY, barW, barH);
       }
       ctx.shadowBlur = 0;
 
-      // 5. AMMO & WEAPON PANEL (Exact CS:GO bottom-right fade + 30 / 90 ///// + vertical 1..4 slots)
-      const ammoW = Math.round(165 * hudScale);
+      // 5. AMMO & WEAPON PANEL (Exact Valve bullet.png + glowing active weapon!)
+      const ammoW = Math.round(170 * hudScale);
       const ax = offW - ammoW;
       const gradR = ctx.createLinearGradient(ax, 0, offW, 0);
       gradR.addColorStop(0, "rgba(0, 0, 0, 0)");
-      gradR.addColorStop(0.42, `rgba(0, 0, 0, ${0.28 + bgAlpha * 0.30})`);
-      gradR.addColorStop(1, `rgba(0, 0, 0, ${0.42 + bgAlpha * 0.36})`);
+      gradR.addColorStop(0.35, `rgba(0, 0, 0, ${0.30 + bgAlpha * 0.22})`);
+      gradR.addColorStop(1, `rgba(0, 0, 0, ${0.42 + bgAlpha * 0.28})`);
       ctx.fillStyle = gradR;
       ctx.fillRect(ax, hy, ammoW, panelH);
 
       const rightEdge = offW - sx - 2 * hudScale;
       ctx.textAlign = "right";
-      ctx.shadowColor = "rgba(0,0,0,0.92)";
-      ctx.shadowBlur = 2.5;
       ctx.fillStyle = hudColor.fill;
       if (vmCfg.reserve) {
-        // 5 slanted crisp white slashes on far right
-        const slashBaseX = rightEdge;
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = hudColor.fill;
-        ctx.lineWidth = Math.max(1.1, 1.3 * hudScale);
+        // 5x official Valve bullet.png neatly spaced on bottom right
+        const bSz = 9.2 * hudScale;
         for (let bi = 0; bi < 5; bi++) {
-          const sx0 = slashBaseX - bi * (3.8 * hudScale);
-          ctx.beginPath();
-          ctx.moveTo(sx0 - 1.8 * hudScale, hy + panelH - 5 * hudScale);
-          ctx.lineTo(sx0, hy + panelH - 13 * hudScale);
-          ctx.stroke();
+          this._drawHudTintedIcon(
+            ctx,
+            "hud_bullet",
+            rightEdge - bSz - bi * (5.6 * hudScale),
+            hy + (panelH - bSz) / 2 + 1 * hudScale,
+            bSz,
+            bSz * 1.15,
+            hudColor.fill,
+            "solid"
+          );
         }
-        ctx.shadowColor = "rgba(0,0,0,0.92)";
+        ctx.shadowColor = "rgba(0,0,0,0.88)";
         ctx.shadowBlur = 2.5;
         ctx.font = `500 ${Math.round(10.5 * hudScale)}px 'Stratum2', 'Stratum2Mono', sans-serif`;
-        ctx.fillStyle = "rgba(235, 240, 246, 0.80)";
-        ctx.fillText(`/ ${vmCfg.reserve}`, rightEdge - 25 * hudScale, hy + panelH * 0.72);
-        ctx.font = `700 ${Math.round(19 * hudScale)}px 'Stratum2', 'Stratum2Mono', sans-serif`;
+        ctx.fillStyle = "rgba(235, 240, 246, 0.85)";
+        ctx.fillText(`/ ${vmCfg.reserve}`, rightEdge - 36 * hudScale, hy + panelH * 0.72);
+        ctx.font = `700 ${Math.round(20.5 * hudScale)}px 'Stratum2', 'Stratum2Mono', sans-serif`;
         ctx.fillStyle = hudColor.fill;
-        ctx.fillText(vmCfg.mag, rightEdge - 52 * hudScale, hy + panelH * 0.76);
+        ctx.fillText(vmCfg.mag, rightEdge - 66 * hudScale, hy + panelH * 0.75);
       } else {
-        ctx.font = `700 ${Math.round(19 * hudScale)}px 'Stratum2', 'Stratum2Mono', sans-serif`;
-        ctx.fillText(vmCfg.mag, rightEdge, hy + panelH * 0.76);
+        ctx.shadowColor = "rgba(0,0,0,0.88)";
+        ctx.shadowBlur = 2.5;
+        ctx.font = `700 ${Math.round(20.5 * hudScale)}px 'Stratum2', 'Stratum2Mono', sans-serif`;
+        ctx.fillText(vmCfg.mag, rightEdge, hy + panelH * 0.75);
       }
       ctx.shadowBlur = 0;
 
-      // Vertical floating loadout stack (1, 2, 3, 4) matching real CS:GO screenshot
+      // Vertical floating loadout stack (1, 2, 3, 4) — exact Valve layout + glowing active weapon halo
       if (showLoadout) {
-        const slot4Y = hy - 22 * hudScale;
+        const slot4Y = hy - 26 * hudScale;
         ctx.font = `700 ${Math.round(8 * hudScale)}px 'Stratum2', sans-serif`;
         ctx.textAlign = "right";
-        ctx.fillStyle = "rgba(255,255,255,0.68)";
+        ctx.fillStyle = "rgba(255,255,255,0.58)";
         ctx.fillText("4", rightEdge, slot4Y + 8 * hudScale);
 
-        let utilCursor = rightEdge - 10 * hudScale;
+        let utilCursor = rightEdge - 11 * hudScale;
         const nades = this.team === "ct"
           ? ["he", "flash", "smoke", "incgrenade"]
           : ["he", "flash", "smoke", "molly"];
         nades.forEach((gk) => {
           if (gk === "flash") {
             ctx.font = `700 ${Math.round(7.2 * hudScale)}px 'Stratum2', sans-serif`;
-            ctx.fillStyle = "rgba(255,255,255,0.88)";
-            ctx.fillText("x2", utilCursor, slot4Y + 15.5 * hudScale);
+            ctx.fillStyle = "rgba(255,255,255,0.72)";
+            ctx.fillText("x2", utilCursor, slot4Y + 16.5 * hudScale);
             utilCursor -= 9 * hudScale;
           }
-          const nw = this._drawSvgByHeight(ctx, gk, utilCursor, slot4Y + 1 * hudScale, 15.5 * hudScale, "rgba(248, 250, 252, 0.85)", "solid", true, 0);
-          utilCursor -= Math.max(nw, 9 * hudScale) + 7 * hudScale;
+          const nw = this._drawSvgByHeight(ctx, gk, utilCursor, slot4Y + 1 * hudScale, 17 * hudScale, "rgba(248, 250, 252, 0.44)", "solid", true, 0);
+          utilCursor -= Math.max(nw, 10 * hudScale) + 9 * hudScale;
         });
         if (this.team === "ct") {
-          this._drawSvgByHeight(ctx, "defuser", utilCursor, slot4Y + 1 * hudScale, 14.5 * hudScale, "rgba(248, 250, 252, 0.72)", "solid", true);
+          this._drawHudTintedIcon(ctx, "hud_defuser", utilCursor - 14 * hudScale, slot4Y + 1.5 * hudScale, 14.5 * hudScale, 13 * hudScale, "rgba(248, 250, 252, 0.55)", "solid");
         }
 
         const primaryKey = this.weapon === "awp" ? "awp" : "ak47";
@@ -1297,40 +1334,46 @@
         };
         const loadoutSlots = [
           { key: meleeKey,   slot: 3, h: 15.0 },
-          { key: "deagle",   slot: 2, h: 16.0 },
-          { key: primaryKey, slot: 1, h: 18.0 },
+          { key: "deagle",   slot: 2, h: 17.5 },
+          { key: primaryKey, slot: 1, h: 19.5 },
         ];
-        let cursorY = slot4Y - 6 * hudScale;
+        let cursorY = slot4Y - 8 * hudScale;
         loadoutSlots.forEach((s) => {
           const active = s.slot === vmCfg.slot;
           const iconH = s.h * hudScale;
-          const blockH = iconH + (active ? 18 : 8) * hudScale;
+          const blockH = iconH + (active ? 20 : 10) * hudScale;
           cursorY -= blockH;
           const slotY = cursorY;
 
           ctx.font = `700 ${Math.round(8 * hudScale)}px 'Stratum2', sans-serif`;
           ctx.textAlign = "right";
-          ctx.fillStyle = active ? hudColor.fill : "rgba(255,255,255,0.52)";
-          ctx.fillText(String(s.slot), rightEdge, slotY + 10 * hudScale);
-
-          this._drawSvgByHeight(
-            ctx,
-            s.key,
-            rightEdge - 11 * hudScale,
-            slotY + 1 * hudScale,
-            iconH,
-            active ? hudColor.fill : "rgba(232, 238, 246, 0.45)",
-            "solid",
-            true
-          );
+          ctx.fillStyle = active ? "#ffffff" : "rgba(255,255,255,0.48)";
+          ctx.fillText(String(s.slot), rightEdge, slotY + 9 * hudScale);
 
           if (active) {
-            ctx.font = `600 ${Math.round(7.8 * hudScale)}px 'Stratum2', 'Segoe UI', sans-serif`;
-            ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
+            ctx.save();
+            ctx.shadowColor = hudColor.fill;
+            ctx.shadowBlur = 9 * hudScale;
+            this._drawSvgByHeight(ctx, s.key, rightEdge - 12 * hudScale, slotY + 1 * hudScale, iconH, "#ffffff", "solid", true);
+            this._drawSvgByHeight(ctx, s.key, rightEdge - 12 * hudScale, slotY + 1 * hudScale, iconH, hudColor.fill, "solid", true);
+            ctx.restore();
+            ctx.font = `600 ${Math.round(8.2 * hudScale)}px 'Stratum2', 'Segoe UI', sans-serif`;
+            ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
             ctx.shadowColor = "rgba(0,0,0,0.92)";
-            ctx.shadowBlur = 2;
-            ctx.fillText(weaponNames[this.weapon] || vmCfg.name, rightEdge - 11 * hudScale, slotY + iconH + 10 * hudScale);
+            ctx.shadowBlur = 2.5;
+            ctx.fillText(weaponNames[this.weapon] || vmCfg.name, rightEdge - 12 * hudScale, slotY + iconH + 10.5 * hudScale);
             ctx.shadowBlur = 0;
+          } else {
+            this._drawSvgByHeight(
+              ctx,
+              s.key,
+              rightEdge - 12 * hudScale,
+              slotY + 1 * hudScale,
+              iconH,
+              "rgba(232, 238, 246, 0.38)",
+              "solid",
+              true
+            );
           }
         });
       }
