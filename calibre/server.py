@@ -346,6 +346,8 @@ def make_handler(runtime: ServerRuntime):
                 ctype = "application/octet-stream"
             elif target.suffix == ".ttf":
                 ctype = "font/ttf"
+            elif target.suffix == ".wav":
+                ctype = "audio/wav"
 
             data = target.read_bytes()
             self.send_response(HTTPStatus.OK)

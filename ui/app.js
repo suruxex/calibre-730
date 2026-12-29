@@ -406,6 +406,25 @@
     }
 
     const btnPing = $("#btn-audio-ping");
+    let sharedAudioCtx = null;
+    let ak47Buffer = null;
+    let ak47Loading = null;
+
+    const ensureAk47Buffer = async (ac) => {
+      if (ak47Buffer) return ak47Buffer;
+      if (!ak47Loading) {
+        ak47Loading = fetch("/assets/audio/ak47_shot.wav")
+          .then((r) => r.arrayBuffer())
+          .then((buf) => ac.decodeAudioData(buf))
+          .then((decoded) => {
+            ak47Buffer = decoded;
+            return decoded;
+          })
+          .catch(() => null);
+      }
+      return ak47Loading;
+    };
+
     $$("[data-audio-preset]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const ap = btn.dataset.audioPreset;
@@ -432,43 +451,51 @@
       });
     });
     if (btnPing) {
-      btnPing.addEventListener("click", () => {
+      btnPing.addEventListener("click", async () => {
         audioPingFlash = 1.0;
         const vu = $("#audio-vu-bars");
         if (vu) {
           vu.classList.add("pulsing");
-          setTimeout(() => vu.classList.remove("pulsing"), 650);
+          setTimeout(() => vu.classList.remove("pulsing"), 780);
         }
         try {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
-          const ac = new AC();
-          const osc = ac.createOscillator();
-          const gain = ac.createGain();
-          const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+          if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+            sharedAudioCtx = new AC();
+          }
+          const ac = sharedAudioCtx;
+          if (ac.state === "suspended") await ac.resume();
+          const buf = await ensureAk47Buffer(ac);
+          if (!buf) return;
+
+          const src = ac.createBufferSource();
+          src.buffer = buf;
+
+          const filter = ac.createBiquadFilter();
+          filter.type = "lowpass";
           const vol = Math.max(0.05, Math.min(1.0, parseFloat(getCvarValue("volume") || "0.55")));
           const rad = (audioSrcAngleDeg * Math.PI) / 180;
           const exp = Math.max(0.8, Math.min(2.5, parseFloat(getCvarValue("snd_headphone_pan_exponent") || "2")));
           const rawPan = Math.sin(rad);
           const shapedPan = Math.sign(rawPan) * Math.pow(Math.abs(rawPan), 1 / exp);
-          const frontAttn = Math.cos(rad) < 0 ? 0.72 : 1.0; // subtle rear muffling feel
+          const isRear = Math.cos(rad) < 0;
+          filter.frequency.value = isRear ? 2600 : 18500;
 
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(Math.cos(rad) < 0 ? 310 : 520, ac.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(140, ac.currentTime + 0.14);
-          gain.gain.setValueAtTime(0.001, ac.currentTime);
-          gain.gain.linearRampToValueAtTime(0.28 * vol * frontAttn, ac.currentTime + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.18);
+          const gain = ac.createGain();
+          gain.gain.value = 0.52 * vol * (isRear ? 0.78 : 1.0);
 
+          const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+          src.connect(filter);
+          filter.connect(gain);
           if (pan) {
             pan.pan.value = Math.max(-1, Math.min(1, shapedPan));
-            osc.connect(gain); gain.connect(pan); pan.connect(ac.destination);
+            gain.connect(pan);
+            pan.connect(ac.destination);
           } else {
-            osc.connect(gain); gain.connect(ac.destination);
+            gain.connect(ac.destination);
           }
-          osc.start();
-          osc.stop(ac.currentTime + 0.20);
-          setTimeout(() => ac.close().catch(() => {}), 350);
+          src.start();
         } catch { /* audio blocked or unsupported */ }
       });
     }

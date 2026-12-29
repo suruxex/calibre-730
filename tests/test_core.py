@@ -365,6 +365,7 @@ class TestHttpApi(unittest.TestCase):
                 ("/assets/models/exp_karam.webp", "image/webp"),
                 ("/assets/hud/svg/knife.svg", "image/svg+xml"),
                 ("/assets/fonts/Stratum2-Bold.ttf", "font/ttf"),
+                ("/assets/audio/ak47_shot.wav", "audio/wav"),
                 ("/assets/scenes/csgo_radar_inferno.png", "image/png"),
             ]
             for route, expected_mime in checks:
