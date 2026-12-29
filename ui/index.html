@@ -450,57 +450,146 @@
 
           <!-- STUDIO 04: ENGINE, NETCODE & AUDIO -->
           <div class="studio-pane scrollable-pane" id="pane-engine">
-            <div class="engine-split">
-              <div class="engine-pane-col">
-                <div class="insp-head">
-                  <span data-i18n="net_title">СЕТЕВОЙ СТЕК И ПАКЕТЫ</span>
-                  <div class="shape-actions">
-                    <button class="tiny-pill active" id="btn-tick-128" type="button">128 TICK</button>
-                    <button class="tiny-pill" id="btn-tick-64" type="button">64 TICK</button>
-                  </div>
+            <div class="eng-shell">
+              <!-- TOP LIVE TELEMETRY RIBBON -->
+              <div class="eng-kpi-strip">
+                <div class="eng-kpi-card">
+                  <div class="eng-kpi-top"><span class="led mint"></span><small data-i18n="kpi_tick">ТИКРЕЙТ</small></div>
+                  <strong id="kpi-tick-val">128 Hz</strong>
+                  <span class="kpi-sub" id="net-tick-budget">7.81 ms</span>
                 </div>
-
-                <div class="oscilloscope-well">
-                  <canvas id="net-osc-canvas" width="520" height="86"></canvas>
-                  <div class="osc-stats">
-                    <div><small>INTERP</small><strong id="net-interp-ms" class="c-cobalt">7.8 ms</strong></div>
-                    <div><small>RATE</small><strong id="net-mbps" class="c-mint">6.29 Mbps</strong></div>
-                    <div><small>TICK</small><strong id="net-tick-budget" class="c-amber">7.81 ms</strong></div>
-                  </div>
+                <div class="eng-kpi-card">
+                  <div class="eng-kpi-top"><span class="led cobalt"></span><small data-i18n="kpi_interp">ИНТЕРПОЛЯЦИЯ</small></div>
+                  <strong id="net-interp-ms">7.8 ms</strong>
+                  <span class="kpi-sub" id="kpi-interp-sub">BUF ×1</span>
                 </div>
-
-                <div class="prop-table" id="netcode-controls"></div>
-
-                <div class="insp-head" style="margin-top:18px">
-                  <span data-i18n="eng_title">ДВИЖОК, FPS И NET_GRAPH</span>
+                <div class="eng-kpi-card">
+                  <div class="eng-kpi-top"><span class="led mint"></span><small data-i18n="kpi_rate">ПРОПУСКНАЯ</small></div>
+                  <strong id="net-mbps">6.29 Mbps</strong>
+                  <span class="kpi-sub" id="kpi-rate-sub">rate 786432</span>
                 </div>
-                <div class="prop-table" id="engine-controls"></div>
+                <div class="eng-kpi-card">
+                  <div class="eng-kpi-top"><span class="led amber"></span><small data-i18n="kpi_audio">БУФЕР ЗВУКА</small></div>
+                  <strong id="audio-buffer-ms">25.0 ms</strong>
+                  <span class="kpi-sub" id="kpi-audio-sub">45° / 90°</span>
+                </div>
+                <div class="eng-kpi-card">
+                  <div class="eng-kpi-top"><span class="led violet"></span><small data-i18n="kpi_fps">ЛИМИТ FPS</small></div>
+                  <strong id="kpi-fps-val">400 FPS</strong>
+                  <span class="kpi-sub" id="kpi-frametime-val">2.50 ms / frame</span>
+                </div>
               </div>
 
-              <div class="engine-pane-col">
-                <div class="insp-head"><span data-i18n="audio_title">ПРОСТРАНСТВЕННЫЙ ЗВУК</span></div>
-                <div class="audio-polar-well">
-                  <svg id="audio-polar-svg" viewBox="0 0 260 130" width="240" height="120"></svg>
-                  <div class="audio-polar-stats">
-                    <div><span class="k">BUFFER</span><strong id="audio-buffer-ms">25.0 ms</strong></div>
-                    <div><span class="k">FRONT</span><strong id="audio-front-deg">45°</strong></div>
-                    <div><span class="k">REAR</span><strong id="audio-rear-deg">90°</strong></div>
+              <!-- MAIN TWO-RACK CONSOLE -->
+              <div class="eng-rack-grid">
+                <!-- LEFT RACK: NETWORK OSCILLOSCOPE + FPS TIMELINE -->
+                <section class="eng-rack">
+                  <div class="eng-rack-head">
+                    <div class="eng-rack-title">
+                      <span class="rack-index">01</span>
+                      <span data-i18n="net_title">СЕТЕВОЙ СТЕК И ПАКЕТЫ</span>
+                    </div>
+                    <div class="shape-actions">
+                      <button class="tiny-pill" id="btn-net-jitter" type="button" data-i18n="net_jitter_btn">Jitter</button>
+                      <button class="tiny-pill active" id="btn-tick-128" type="button">128 TICK</button>
+                      <button class="tiny-pill" id="btn-tick-64" type="button">64 TICK</button>
+                    </div>
                   </div>
-                </div>
-                <div class="prop-table" id="audio-controls"></div>
 
-                <div class="insp-head" style="margin-top:18px">
-                  <span data-i18n="launch_title">ПАРАМЕТРЫ ЗАПУСКА STEAM</span>
-                  <button class="tiny-pill" id="btn-copy-launch" type="button" data-i18n="copy_launch">Копировать</button>
-                </div>
-                <div class="launch-output" id="launch-output">-novid -tickrate 128 +exec autoexec.cfg -nojoy</div>
-                <div class="launch-flags" id="launch-flags"></div>
-
-                <div class="netcon-panel">
-                  <div class="insp-head" style="margin-top:14px">
-                    <span data-i18n="netcon_title">LIVE МОСТ С CS:GO (-netconport)</span>
-                    <span class="muted-small" id="netcon-panel-state">127.0.0.1:2121</span>
+                  <div class="eng-scope-card">
+                    <canvas id="net-osc-canvas" width="640" height="148"></canvas>
+                    <div class="eng-scope-legend">
+                      <span><i class="dot-srv"></i><span data-i18n="net_leg_srv">Снапшоты сервера</span></span>
+                      <span><i class="dot-cli"></i><span data-i18n="net_leg_cli">Таймлайн клиента</span></span>
+                      <span><i class="dot-buf"></i><span data-i18n="net_leg_buf">Окно интерполяции</span></span>
+                      <span id="net-jitter-state" class="jitter-pill">STABLE</span>
+                    </div>
                   </div>
+
+                  <div class="prop-table eng-props" id="netcode-controls"></div>
+
+                  <div class="eng-subhead">
+                    <span data-i18n="eng_title">ДВИЖОК, FPS И NET_GRAPH</span>
+                    <span class="muted-small mono" id="fps-frametime-lbl">2.50 ms · 400 FPS</span>
+                  </div>
+
+                  <div class="fps-scale-well">
+                    <div class="fps-scale-track">
+                      <span class="fps-mark" style="left:12%">60</span>
+                      <span class="fps-mark" style="left:28.8%">144</span>
+                      <span class="fps-mark" style="left:48%">240</span>
+                      <span class="fps-mark" style="left:72%">360</span>
+                      <span class="fps-mark" style="left:98%">500+</span>
+                      <div class="fps-fill" id="fps-meter-fill"></div>
+                      <div class="fps-needle" id="fps-meter-needle"></div>
+                    </div>
+                  </div>
+
+                  <div class="prop-table eng-props" id="engine-controls"></div>
+                </section>
+
+                <!-- RIGHT RACK: INTERACTIVE 360 ACOUSTIC RADAR + MIXER -->
+                <section class="eng-rack">
+                  <div class="eng-rack-head">
+                    <div class="eng-rack-title">
+                      <span class="rack-index cobalt">02</span>
+                      <span data-i18n="audio_title">ПРОСТРАНСТВЕННЫЙ ЗВУК</span>
+                    </div>
+                    <div class="shape-actions">
+                      <div class="audio-vu-bars" id="audio-vu-bars" aria-hidden="true">
+                        <i></i><i></i><i></i><i></i><i></i>
+                      </div>
+                      <button class="tiny-pill active" id="btn-audio-ping" type="button" data-i18n="audio_ping_btn">Тест звука</button>
+                    </div>
+                  </div>
+
+                  <div class="eng-radar-card">
+                    <canvas id="audio-radar-canvas" width="420" height="220"></canvas>
+                    <div class="eng-radar-side">
+                      <div class="radar-kv"><span>FRONT</span><strong id="audio-front-deg" class="c-mint">45°</strong></div>
+                      <div class="radar-kv"><span>REAR</span><strong id="audio-rear-deg" class="c-cobalt">90°</strong></div>
+                      <div class="radar-kv"><span>SOURCE</span><strong id="audio-src-angle" class="c-amber">+35°</strong></div>
+                      <div class="radar-kv"><span>PAN L / R</span><strong id="audio-pan-readout">L 28% · R 72%</strong></div>
+                      <div class="radar-hint" data-i18n="audio_drag_hint">Кликни или потяни точку на радаре и нажми «Тест звука»</div>
+                    </div>
+                  </div>
+
+                  <div class="prop-table eng-props audio-mixer" id="audio-controls"></div>
+
+                  <div class="eng-subhead">
+                    <span data-i18n="audio_presets_lbl">ПРЕСЕТЫ МИКШЕРА</span>
+                  </div>
+                  <div class="audio-preset-row">
+                    <button class="flat-btn mint" data-audio-preset="esports" type="button" data-i18n="aud_esports">Турнир</button>
+                    <button class="flat-btn cobalt" data-audio-preset="clutch" type="button" data-i18n="aud_clutch">Клатч (тише музыка)</button>
+                    <button class="flat-btn amber" data-audio-preset="stream" type="button" data-i18n="aud_stream">Стрим / тихо</button>
+                  </div>
+                </section>
+              </div>
+
+              <!-- BOTTOM UTILITY DECK: LAUNCH OPTIONS + LIVE NETCON -->
+              <div class="eng-bottom-deck">
+                <section class="eng-rack">
+                  <div class="eng-rack-head">
+                    <div class="eng-rack-title">
+                      <span class="rack-index">03</span>
+                      <span data-i18n="launch_title">ПАРАМЕТРЫ ЗАПУСКА STEAM</span>
+                    </div>
+                    <button class="tiny-pill" id="btn-copy-launch" type="button" data-i18n="copy_launch">Копировать</button>
+                  </div>
+                  <div class="launch-output" id="launch-output">-novid -tickrate 128 +exec autoexec.cfg -nojoy</div>
+                  <div class="launch-flags eng-flags-grid" id="launch-flags"></div>
+                </section>
+
+                <section class="eng-rack netcon-rack">
+                  <div class="eng-rack-head">
+                    <div class="eng-rack-title">
+                      <span class="rack-index mint">04</span>
+                      <span data-i18n="netcon_title">LIVE МОСТ (-netconport)</span>
+                    </div>
+                    <span class="netcon-addr-pill" id="netcon-panel-state">127.0.0.1:2121</span>
+                  </div>
+                  <p class="muted-small eng-netcon-desc" data-i18n="netcon_hint">Локальный TCP-мост для мгновенной отправки прицела, рук и HUD прямо в запущенную CS:GO Legacy.</p>
                   <div class="netcon-row">
                     <input type="number" id="netcon-port-input" min="1" max="65535" value="2121" />
                     <button class="flat-btn" id="btn-netcon-test" type="button" data-i18n="netcon_test">Проверить</button>
@@ -510,28 +599,28 @@
                       <span data-i18n="netcon_auto">Авто-синк ползунков</span>
                     </label>
                   </div>
-                </div>
+                </section>
               </div>
-            </div>
 
-            <!-- VIDEO.TXT GRAPHICS VDF EDITOR -->
-            <div class="video-editor-panel">
-              <div class="video-editor-head">
-                <div>
-                  <span class="insp-label">SOURCE // VIDEO.TXT</span>
-                  <div class="video-target-line">
-                    <select id="video-target-select"></select>
-                    <span class="muted-small" id="video-status-badge">—</span>
+              <!-- VIDEO.TXT GRAPHICS VDF EDITOR -->
+              <div class="video-editor-panel">
+                <div class="video-editor-head">
+                  <div>
+                    <span class="insp-label">SOURCE // VIDEO.TXT</span>
+                    <div class="video-target-line">
+                      <select id="video-target-select"></select>
+                      <span class="muted-small" id="video-status-badge">—</span>
+                    </div>
+                  </div>
+                  <div class="shape-actions">
+                    <button class="tiny-pill" data-video-preset="pro_comp" type="button">Pro 4:3 Stretch</button>
+                    <button class="tiny-pill" data-video-preset="max_fps" type="button">Max FPS</button>
+                    <button class="tiny-pill" data-video-preset="native_1080" type="button">16:9 1080p</button>
+                    <button class="save-cta" id="btn-save-video" type="button" data-i18n="save_video_btn">Сохранить video.txt</button>
                   </div>
                 </div>
-                <div class="shape-actions">
-                  <button class="tiny-pill" data-video-preset="pro_comp" type="button">Pro 4:3 Stretch</button>
-                  <button class="tiny-pill" data-video-preset="max_fps" type="button">Max FPS</button>
-                  <button class="tiny-pill" data-video-preset="native_1080" type="button">16:9 1080p</button>
-                  <button class="save-cta" id="btn-save-video" type="button" data-i18n="save_video_btn">Сохранить video.txt</button>
-                </div>
+                <div class="video-grid-cols" id="video-controls"></div>
               </div>
-              <div class="video-grid-cols" id="video-controls"></div>
             </div>
           </div>
 

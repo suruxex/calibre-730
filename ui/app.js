@@ -191,10 +191,10 @@
     if (["m_yaw", "sensitivity", "zoom_sensitivity_ratio_mouse"].includes(name)) {
       updateBallisticsUI();
     }
-    if (["rate", "cl_updaterate", "cl_cmdrate", "cl_interp_ratio", "cl_interp"].includes(name)) {
+    if (["rate", "cl_updaterate", "cl_cmdrate", "cl_interp_ratio", "cl_interp", "fps_max", "mm_dedicated_search_maxping"].includes(name)) {
       updateNetTelemetryUI();
     }
-    if (["snd_mixahead", "snd_front_headphone_position", "snd_rear_headphone_position"].includes(name)) {
+    if (["snd_mixahead", "snd_front_headphone_position", "snd_rear_headphone_position", "snd_headphone_pan_exponent", "volume"].includes(name)) {
       updateAudioPolarUI();
     }
     if (!skipSerialize) scheduleSerialize();
@@ -319,59 +319,377 @@
     const ratio = parseFloat(getCvarValue("cl_interp_ratio")) || 1;
     const manualInterp = parseFloat(getCvarValue("cl_interp")) || 0;
     const rate = parseFloat(getCvarValue("rate")) || 786432;
+    const fpsMaxRaw = parseInt(getCvarValue("fps_max") ?? "400", 10);
+    const fpsMax = Number.isNaN(fpsMaxRaw) ? 400 : fpsMaxRaw;
 
     const autoInterpMs = (ratio / updaterate) * 1000;
     const interpMs = manualInterp > 0 ? Math.max(autoInterpMs, manualInterp * 1000) : autoInterpMs;
     const mbps = (rate * 8) / 1_000_000;
     const tickBudget = 1000 / updaterate;
 
-    $("#net-interp-ms").textContent = `${interpMs.toFixed(1)} ms`;
-    $("#net-mbps").textContent = `${mbps.toFixed(2)} Mbps`;
-    $("#net-tick-budget").textContent = `${tickBudget.toFixed(2)} ms`;
+    const setText = (sel, txt) => { const el = $(sel); if (el) el.textContent = txt; };
+    setText("#net-interp-ms", `${interpMs.toFixed(1)} ms`);
+    setText("#net-mbps", `${mbps.toFixed(2)} Mbps`);
+    setText("#net-tick-budget", `${tickBudget.toFixed(2)} ms`);
+    setText("#kpi-tick-val", `${updaterate} Hz`);
+    setText("#kpi-interp-sub", `BUF ×${ratio} · ${interpMs > 16 ? "SAFE" : "LOW"}`);
+    setText("#kpi-rate-sub", `rate ${Math.round(rate)}`);
+
+    if (fpsMax <= 0) {
+      setText("#kpi-fps-val", "UNCAP");
+      setText("#kpi-frametime-val", "max hardware");
+      setText("#fps-frametime-lbl", "UNCAPPED · fps_max 0");
+      const fill = $("#fps-meter-fill");
+      const needle = $("#fps-meter-needle");
+      if (fill) fill.style.width = "100%";
+      if (needle) needle.style.left = "99%";
+    } else {
+      const clampedFps = Math.max(30, fpsMax);
+      const ft = 1000 / clampedFps;
+      const pct = Math.max(2, Math.min(99, (clampedFps / 500) * 100));
+      setText("#kpi-fps-val", `${clampedFps} FPS`);
+      setText("#kpi-frametime-val", `${ft.toFixed(2)} ms / frame`);
+      setText("#fps-frametime-lbl", `${ft.toFixed(2)} ms · ${clampedFps} FPS`);
+      const fill = $("#fps-meter-fill");
+      const needle = $("#fps-meter-needle");
+      if (fill) fill.style.width = `${pct.toFixed(1)}%`;
+      if (needle) needle.style.left = `${pct.toFixed(1)}%`;
+    }
+
     $("#btn-tick-128")?.classList.toggle("active", updaterate >= 100);
     $("#btn-tick-64")?.classList.toggle("active", updaterate < 100);
   }
 
+  let netJitterSim = false;
+  let audioSrcAngleDeg = 35; // 0 = front, +90 = right, 180 = rear, -90 = left
+  let audioRadarPhase = 0;
+  let audioPingFlash = 0;
+
   function startOscilloscopeLoop() {
-    const canvas = $("#net-osc-canvas");
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const netCanvas = $("#net-osc-canvas");
+    const radarCanvas = $("#audio-radar-canvas");
+    if (!netCanvas && !radarCanvas) return;
 
-    const tick = () => {
-      if (state.activeTab === "engine") {
-        const w = canvas.width;
-        const h = canvas.height;
-        const updaterate = parseInt(getCvarValue("cl_updaterate") || "128", 10);
-        const ratio = parseInt(getCvarValue("cl_interp_ratio") || "1", 10);
-        const speed = updaterate >= 128 ? 0.045 : 0.022;
-        oscPhase = (oscPhase + speed) % 1;
+    const btnJitter = $("#btn-net-jitter");
+    if (btnJitter) {
+      btnJitter.addEventListener("click", () => {
+        netJitterSim = !netJitterSim;
+        btnJitter.classList.toggle("active", netJitterSim);
+        const pill = $("#net-jitter-state");
+        if (pill) {
+          pill.textContent = netJitterSim ? "JITTER ±6ms" : "STABLE";
+          pill.classList.toggle("active", netJitterSim);
+        }
+      });
+    }
 
-        ctx.fillStyle = "#0A0B0D";
-        ctx.fillRect(0, 0, w, h);
+    if (radarCanvas) {
+      const setAngleFromEvent = (e) => {
+        const rect = radarCanvas.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        let deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+        audioSrcAngleDeg = Math.round(deg);
+        updateAudioPolarUI();
+      };
+      let dragging = false;
+      radarCanvas.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        radarCanvas.setPointerCapture(e.pointerId);
+        setAngleFromEvent(e);
+      });
+      radarCanvas.addEventListener("pointermove", (e) => { if (dragging) setAngleFromEvent(e); });
+      radarCanvas.addEventListener("pointerup", () => { dragging = false; });
+      radarCanvas.addEventListener("pointercancel", () => { dragging = false; });
+    }
 
-        ctx.strokeStyle = "rgba(255,255,255,0.06)";
+    const btnPing = $("#btn-audio-ping");
+    $$("[data-audio-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ap = btn.dataset.audioPreset;
+        if (ap === "esports") {
+          Object.assign(state.cvars, {
+            volume: "0.55", voice_scale: "0.35", snd_mixahead: "0.025",
+            snd_tensecondwarning_volume: "0.15", snd_mvp_volume: "0.05", snd_menumusic_volume: "0.0",
+          });
+        } else if (ap === "clutch") {
+          Object.assign(state.cvars, {
+            volume: "0.70", voice_scale: "0.20", snd_mixahead: "0.025",
+            snd_tensecondwarning_volume: "0.20", snd_mvp_volume: "0.0", snd_menumusic_volume: "0.0",
+          });
+        } else if (ap === "stream") {
+          Object.assign(state.cvars, {
+            volume: "0.30", voice_scale: "0.25", snd_mixahead: "0.05",
+            snd_tensecondwarning_volume: "0.08", snd_mvp_volume: "0.0", snd_menumusic_volume: "0.0",
+          });
+        }
+        renderAllControls();
+        updateAudioPolarUI();
+        scheduleSerialize();
+        if (state.netconConnected && state.netconAutoPush) pushAllToNetcon();
+      });
+    });
+    if (btnPing) {
+      btnPing.addEventListener("click", () => {
+        audioPingFlash = 1.0;
+        const vu = $("#audio-vu-bars");
+        if (vu) {
+          vu.classList.add("pulsing");
+          setTimeout(() => vu.classList.remove("pulsing"), 650);
+        }
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          const ac = new AC();
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+          const vol = Math.max(0.05, Math.min(1.0, parseFloat(getCvarValue("volume") || "0.55")));
+          const rad = (audioSrcAngleDeg * Math.PI) / 180;
+          const exp = Math.max(0.8, Math.min(2.5, parseFloat(getCvarValue("snd_headphone_pan_exponent") || "2")));
+          const rawPan = Math.sin(rad);
+          const shapedPan = Math.sign(rawPan) * Math.pow(Math.abs(rawPan), 1 / exp);
+          const frontAttn = Math.cos(rad) < 0 ? 0.72 : 1.0; // subtle rear muffling feel
+
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(Math.cos(rad) < 0 ? 310 : 520, ac.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(140, ac.currentTime + 0.14);
+          gain.gain.setValueAtTime(0.001, ac.currentTime);
+          gain.gain.linearRampToValueAtTime(0.28 * vol * frontAttn, ac.currentTime + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.18);
+
+          if (pan) {
+            pan.pan.value = Math.max(-1, Math.min(1, shapedPan));
+            osc.connect(gain); gain.connect(pan); pan.connect(ac.destination);
+          } else {
+            osc.connect(gain); gain.connect(ac.destination);
+          }
+          osc.start();
+          osc.stop(ac.currentTime + 0.20);
+          setTimeout(() => ac.close().catch(() => {}), 350);
+        } catch { /* audio blocked or unsupported */ }
+      });
+    }
+
+    const drawNetOsc = (now) => {
+      if (!netCanvas) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cw = Math.max(240, netCanvas.clientWidth || 560);
+      const ch = Math.max(96, netCanvas.clientHeight || 132);
+      if (netCanvas.width !== Math.round(cw * dpr) || netCanvas.height !== Math.round(ch * dpr)) {
+        netCanvas.width = Math.round(cw * dpr);
+        netCanvas.height = Math.round(ch * dpr);
+      }
+      const ctx = netCanvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const updaterate = parseInt(getCvarValue("cl_updaterate") || "128", 10);
+      const ratio = Math.max(1, parseInt(getCvarValue("cl_interp_ratio") || "1", 10));
+      const speed = updaterate >= 128 ? 0.009 : 0.0046;
+      oscPhase = (oscPhase + speed) % 1;
+
+      ctx.fillStyle = "#080A0D";
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Subtle millimeter oscilloscope grid
+      ctx.strokeStyle = "rgba(255,255,255,0.045)";
+      ctx.lineWidth = 1;
+      for (let x = 24; x < cw; x += 36) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke();
+      }
+      for (let y = 20; y < ch; y += 28) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
+      }
+
+      const bufW = ratio === 1 ? 66 : (ratio === 2 ? 114 : 146);
+      const streamW = cw - bufW - 14;
+
+      // Lane labels
+      ctx.font = "600 9px Consolas, monospace";
+      ctx.fillStyle = "rgba(44,229,155,0.72)";
+      ctx.fillText(`SRV ${updaterate}Hz`, 8, 13);
+      ctx.fillStyle = "rgba(76,163,255,0.72)";
+      ctx.fillText("CLI INTERP", 8, 76);
+
+      // Top lane: Server Snapshot pulses with trails + optional jitter/loss
+      const pktCount = updaterate >= 128 ? 14 : 7;
+      for (let i = 0; i < pktCount; i++) {
+        const jOff = netJitterSim ? Math.sin(i * 4.3 + now * 0.008) * 10 : 0;
+        const dropped = netJitterSim && ((i + Math.floor(now / 650)) % 7 === 0);
+        const rawX = (((i / pktCount) + oscPhase) % 1) * streamW + jOff;
+        if (rawX < 4 || rawX > streamW) continue;
+        const baseY = 54;
+        const pktH = dropped ? 10 : (22 + Math.sin(i * 1.7 + now * 0.003) * 4);
+
+        const grad = ctx.createLinearGradient(rawX - 18, 0, rawX, 0);
+        grad.addColorStop(0, "rgba(0,0,0,0)");
+        grad.addColorStop(1, dropped ? "rgba(255,77,94,0.45)" : (updaterate >= 128 ? "rgba(44,229,155,0.4)" : "rgba(76,163,255,0.4)"));
+        ctx.fillStyle = grad;
+        ctx.fillRect(Math.max(0, rawX - 18), baseY - pktH, Math.min(18, rawX), pktH);
+
+        ctx.fillStyle = dropped ? "#FF4D5E" : (updaterate >= 128 ? "#2CE59B" : "#4CA3FF");
+        ctx.fillRect(rawX - 2, baseY - pktH, 3, pktH);
+      }
+
+      // Bottom lane: Smooth client interpolation waveform
+      ctx.beginPath();
+      ctx.strokeStyle = netJitterSim && ratio === 1 ? "#FF8C2A" : "#4CA3FF";
+      ctx.lineWidth = 1.8;
+      const midY = 101;
+      for (let x = 0; x <= streamW; x += 4) {
+        const t = (x / streamW) * Math.PI * (updaterate >= 128 ? 8 : 4) - oscPhase * Math.PI * 10;
+        const wobble = netJitterSim ? (ratio === 1 ? Math.sin(t * 2.9 + now * 0.015) * 9 : Math.sin(t * 1.3) * 3) : 0;
+        const y = midY + Math.sin(t) * 14 + wobble;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Interpolation buffer chamber (right)
+      const bx = cw - bufW - 6;
+      const col = ratio === 1 ? "#4CA3FF" : "#FF8C2A";
+      const bg = ratio === 1 ? "rgba(76,163,255,0.14)" : "rgba(255,140,42,0.16)";
+      ctx.fillStyle = bg;
+      ctx.fillRect(bx, 12, bufW, ch - 24);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.25;
+      ctx.strokeRect(bx, 12, bufW, ch - 24);
+
+      const fillPct = Math.min(1, 0.35 + (ratio / 3) * 0.45 + (netJitterSim ? Math.sin(now * 0.01) * 0.14 : Math.sin(now * 0.002) * 0.04));
+      const fh = (ch - 28) * fillPct;
+      ctx.fillStyle = ratio === 1 ? "rgba(76,163,255,0.28)" : "rgba(255,140,42,0.32)";
+      ctx.fillRect(bx + 2, ch - 14 - fh, bufW - 4, fh);
+
+      ctx.fillStyle = "#EDF0F3";
+      ctx.font = "700 11px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`BUF ×${ratio}`, bx + bufW / 2, ch / 2 - 2);
+      ctx.fillStyle = "#9AA2AD";
+      ctx.font = "500 9.5px Consolas, monospace";
+      ctx.fillText(`${((ratio / updaterate) * 1000).toFixed(1)} ms`, bx + bufW / 2, ch / 2 + 12);
+      ctx.textAlign = "left";
+    };
+
+    const drawAudioRadar = (now) => {
+      if (!radarCanvas) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cw = Math.max(180, radarCanvas.clientWidth || 250);
+      const ch = Math.max(180, radarCanvas.clientHeight || 210);
+      if (radarCanvas.width !== Math.round(cw * dpr) || radarCanvas.height !== Math.round(ch * dpr)) {
+        radarCanvas.width = Math.round(cw * dpr);
+        radarCanvas.height = Math.round(ch * dpr);
+      }
+      const ctx = radarCanvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#080A0D";
+      ctx.fillRect(0, 0, cw, ch);
+
+      const cx = cw / 2;
+      const cy = ch / 2;
+      const maxR = Math.min(cw, ch) * 0.41;
+      const frontDeg = parseFloat(getCvarValue("snd_front_headphone_position")) || 45;
+      const rearDeg = parseFloat(getCvarValue("snd_rear_headphone_position")) || 90;
+
+      // Sonar expanding ring
+      audioRadarPhase = (audioRadarPhase + 0.008) % 1;
+      ctx.strokeStyle = `rgba(44, 229, 155, ${(1 - audioRadarPhase) * 0.22})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, audioRadarPhase * maxR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Range rings & crosshairs
+      [0.45, 0.72, 1.0].forEach((f, idx) => {
+        ctx.strokeStyle = idx === 2 ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.065)";
+        ctx.setLineDash(idx === 1 ? [3, 3] : []);
         ctx.lineWidth = 1;
-        for (let y = 18; y < h; y += 22) {
-          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-        }
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR * f, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "rgba(255,255,255,0.07)";
+      ctx.beginPath();
+      ctx.moveTo(cx - maxR, cy); ctx.lineTo(cx + maxR, cy);
+      ctx.moveTo(cx, cy - maxR); ctx.lineTo(cx, cy + maxR);
+      ctx.stroke();
 
-        // Draw packet pulses moving server -> client
-        const count = updaterate >= 128 ? 10 : 5;
-        for (let i = 0; i < count; i++) {
-          const x = ((i / count + oscPhase) % 1) * (w - 30);
-          ctx.fillStyle = updaterate >= 128 ? "#2CE59B" : "#4CA3FF";
-          ctx.fillRect(x, 22, 4, 24);
-        }
+      // Front sector
+      const aF1 = ((-90 - frontDeg) * Math.PI) / 180;
+      const aF2 = ((-90 + frontDeg) * Math.PI) / 180;
+      ctx.fillStyle = "rgba(44,229,155,0.18)";
+      ctx.strokeStyle = "rgba(44,229,155,0.75)";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, maxR * 0.96, aF1, aF2);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
 
-        // Interp buffer block at right
-        const bufW = ratio === 1 ? 46 : 92;
-        ctx.fillStyle = ratio === 1 ? "rgba(76, 163, 255, 0.25)" : "rgba(255, 140, 42, 0.25)";
-        ctx.fillRect(w - bufW - 4, 14, bufW, h - 28);
-        ctx.strokeStyle = ratio === 1 ? "#4CA3FF" : "#FF8C2A";
-        ctx.strokeRect(w - bufW - 4, 14, bufW, h - 28);
-        ctx.fillStyle = "#ECEEF0";
-        ctx.font = "9.5px Consolas, monospace";
-        ctx.fillText(`BUF ×${ratio}`, w - bufW + 2, 46);
+      // Rear sector
+      const rearHalf = Math.max(12, Math.min(110, 180 - rearDeg));
+      const aR1 = ((90 - rearHalf) * Math.PI) / 180;
+      const aR2 = ((90 + rearHalf) * Math.PI) / 180;
+      ctx.fillStyle = "rgba(76,163,255,0.15)";
+      ctx.strokeStyle = "rgba(76,163,255,0.7)";
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, maxR * 0.86, aR1, aR2);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Head silhouette + L/R earcups
+      ctx.fillStyle = "#1D222B";
+      ctx.strokeStyle = "#9AA2AD";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#2CE59B";
+      ctx.beginPath(); ctx.moveTo(cx, cy - 15); ctx.lineTo(cx - 4, cy - 9); ctx.lineTo(cx + 4, cy - 9); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#4CA3FF";
+      ctx.fillRect(cx - 13, cy - 4, 3, 8);
+      ctx.fillRect(cx + 10, cy - 4, 3, 8);
+
+      // Interactive sound-source beacon
+      const sRad = ((audioSrcAngleDeg - 90) * Math.PI) / 180;
+      const bx = cx + Math.cos(sRad) * (maxR * 0.8);
+      const by = cy + Math.sin(sRad) * (maxR * 0.8);
+      if (audioPingFlash > 0.02) {
+        ctx.strokeStyle = `rgba(255,140,42,${audioPingFlash})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bx, by, 6 + (1 - audioPingFlash) * 28, 0, Math.PI * 2);
+        ctx.stroke();
+        audioPingFlash = Math.max(0, audioPingFlash - 0.032);
+      }
+      ctx.strokeStyle = "rgba(255,140,42,0.55)";
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#FF8C2A";
+      ctx.beginPath(); ctx.arc(bx, by, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Compass labels
+      ctx.fillStyle = "#9AA2AD";
+      ctx.font = "600 9px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("FRONT 0°", cx, cy - maxR - 7);
+      ctx.fillText("REAR 180°", cx, cy + maxR + 13);
+      ctx.textAlign = "right";
+      ctx.fillText("L", cx - maxR - 6, cy + 3);
+      ctx.textAlign = "left";
+      ctx.fillText("R", cx + maxR + 6, cy + 3);
+      void now;
+    };
+
+    const tick = (now) => {
+      if (state.activeTab === "engine") {
+        drawNetOsc(now);
+        drawAudioRadar(now);
       }
       requestAnimationFrame(tick);
     };
@@ -382,35 +700,21 @@
     const mix = parseFloat(getCvarValue("snd_mixahead")) || 0.025;
     const front = parseFloat(getCvarValue("snd_front_headphone_position")) || 45;
     const rear = parseFloat(getCvarValue("snd_rear_headphone_position")) || 90;
+    const exp = Math.max(0.8, Math.min(2.5, parseFloat(getCvarValue("snd_headphone_pan_exponent") || "2")));
 
-    $("#audio-buffer-ms").textContent = `${(mix * 1000).toFixed(1)} ms`;
-    $("#audio-front-deg").textContent = `${front.toFixed(0)}°`;
-    $("#audio-rear-deg").textContent = `${rear.toFixed(0)}°`;
+    const rad = (audioSrcAngleDeg * Math.PI) / 180;
+    const rawPan = Math.sin(rad);
+    const shaped = Math.sign(rawPan) * Math.pow(Math.abs(rawPan), 1 / exp);
+    const rPct = Math.round(((shaped + 1) / 2) * 100);
+    const lPct = 100 - rPct;
 
-    const svg = $("#audio-polar-svg");
-    const cx = 130, cy = 68, r = 50;
-    const toRad = (deg) => ((deg - 90) * Math.PI) / 180;
-    const arcPath = (degSpan, radius) => {
-      const a1 = toRad(-degSpan);
-      const a2 = toRad(degSpan);
-      const x1 = cx + radius * Math.cos(a1);
-      const y1 = cy + radius * Math.sin(a1);
-      const x2 = cx + radius * Math.cos(a2);
-      const y2 = cy + radius * Math.sin(a2);
-      return `M ${cx} ${cy} L ${x1.toFixed(1)} ${y1.toFixed(1)} A ${radius} ${radius} 0 ${degSpan > 90 ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z`;
-    };
-
-    svg.innerHTML = `
-      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-dasharray="3 3"/>
-      <circle cx="${cx}" cy="${cy}" r="${r * 0.55}" fill="none" stroke="rgba(255,255,255,0.08)"/>
-      <path d="${arcPath(front, r)}" fill="rgba(44, 229, 155, 0.22)" stroke="#2CE59B" stroke-width="1.3"/>
-      <g transform="rotate(180 ${cx} ${cy})">
-        <path d="${arcPath(180 - rear, r * 0.85)}" fill="rgba(76, 163, 255, 0.18)" stroke="#4CA3FF" stroke-width="1.2"/>
-      </g>
-      <circle cx="${cx}" cy="${cy}" r="4.5" fill="#ECEEF0"/>
-      <text x="${cx}" y="11" text-anchor="middle" fill="#2CE59B" font-size="8.5" font-family="Consolas,monospace">FRONT</text>
-      <text x="${cx}" y="126" text-anchor="middle" fill="#4CA3FF" font-size="8.5" font-family="Consolas,monospace">REAR</text>
-    `;
+    const setText = (sel, txt) => { const el = $(sel); if (el) el.textContent = txt; };
+    setText("#audio-buffer-ms", `${(mix * 1000).toFixed(1)} ms`);
+    setText("#kpi-audio-sub", `${front.toFixed(0)}° / ${rear.toFixed(0)}°`);
+    setText("#audio-front-deg", `${front.toFixed(0)}°`);
+    setText("#audio-rear-deg", `${rear.toFixed(0)}°`);
+    setText("#audio-src-angle", `${audioSrcAngleDeg > 0 ? "+" : ""}${audioSrcAngleDeg}°`);
+    setText("#audio-pan-readout", `L ${lPct}% · R ${rPct}%`);
   }
 
   function updateSliderVisual(rangeEl, color) {

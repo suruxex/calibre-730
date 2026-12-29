@@ -30,10 +30,10 @@
     },
     mirage: {
       src: "/assets/scenes/csgo_pano_mirage.webp",
-      left: 855,
-      top: 690,
-      anchorX: 1265,
-      anchorY: 754,
+      left: 610,
+      top: 466,
+      anchorX: 1020,
+      anchorY: 530,
       label: "Mirage · Site A",
     },
     office: {
