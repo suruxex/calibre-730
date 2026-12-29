@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0E0F11" />
+  <meta name="description" content="CALIBRE // 730 — Precision CS:GO Legacy Config Studio with WebGL 3D .mdl viewmodels, 1080p Panorama crosshair & 4x pixel loupe, -netconport 2121 live sync, and video.txt editor." />
+  <title>CALIBRE // 730 — Precision CS:GO Legacy Config Studio</title>
+  <link rel="icon" type="image/png" href="./calibre.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="https://github.com/suruxex/calibre-730" target="_blank" rel="noopener">
+        <img src="./calibre.png" alt="CALIBRE // 730" />
+        <span>CALIBRE <span class="dim">// 730</span></span>
+      </a>
+      <div class="nav-actions">
+        <button class="btn btn-mono" id="btn-lang" type="button">EN / RU</button>
+        <a class="btn btn-mono" href="https://github.com/suruxex/calibre-730" target="_blank" rel="noopener" id="nav-github">GitHub</a>
+        <a class="btn btn-primary" href="https://github.com/suruxex/calibre-730/releases/latest" target="_blank" rel="noopener" id="nav-dl">Download BETA</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="eyebrow" id="hero-eyebrow">APPID 730 · ZERO DEPENDENCIES · LOCALHOST ONLY</div>
+        <h1 id="hero-title">Precision CS:GO Legacy Config Studio</h1>
+        <p class="lead" id="hero-lead">
+          Configure <code>autoexec.cfg</code>, <code>config.cfg</code>, and <code>video.txt</code> with real Source <code>.mdl</code> WebGL viewmodels, 1:1 Panorama crosshair optics, <code>-netconport 2121</code> live in-game sync, and mandatory write safety.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/suruxex/calibre-730/releases/latest" target="_blank" rel="noopener" id="hero-dl">Download Latest Release</a>
+          <a class="btn" href="https://github.com/suruxex/calibre-730" target="_blank" rel="noopener" id="hero-src">View Source on GitHub</a>
+        </div>
+        <div class="telemetry-strip">
+          <span><strong>0</strong> PIP DEPS</span>
+          <span><strong>0</strong> TELEMETRY</span>
+          <span><strong>1:1</strong> SHARE CODE</span>
+          <span><strong>127.0.0.1</strong> LOCAL</span>
+        </div>
+      </div>
+
+      <div class="hero-frame">
+        <img src="./screenshots/viewmodel-hud.png" alt="CALIBRE // 730 WebGL Viewmodel and HUD Studio" />
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker" id="showcase-kicker">01 — STUDIO MODULES</div>
+          <h2 id="showcase-title">Interactive Instrument Tour</h2>
+        </div>
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-module="reticle" type="button">01 Reticle</button>
+          <button class="tab-btn" data-module="viewmodel" type="button">02 Viewmodel &amp; HUD</button>
+          <button class="tab-btn" data-module="keymatrix" type="button">03 Keymatrix</button>
+          <button class="tab-btn" data-module="engine" type="button">04 Engine &amp; Audio</button>
+        </div>
+      </div>
+
+      <div class="stage-card">
+        <img id="stage-img" src="./screenshots/reticle-studio.png" alt="CALIBRE // 730 Module Screenshot" />
+        <div class="stage-meta">
+          <div>
+            <h3 id="stage-title">Aim &amp; Optical Reticle Studio</h3>
+            <p id="stage-desc">Integer pixel-snapped 1080p Panorama crosshair renderer with recoil/strafe simulation, draggable map placement, 4x optical loupe, and 1:1 byte-exact Share Code encoding.</p>
+          </div>
+          <ul class="spec-list" id="stage-specs">
+            <li>cl_crosshairstyle 0..5 · outline · dot · T-style</li>
+            <li>CSGO-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX two-way codec</li>
+            <li>Mirage, Dust 2, Inferno, Nuke, Cache, Aztec, Office</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker" id="calc-kicker">02 — LIVE TELEMETRY PREVIEW</div>
+          <h2 id="calc-title">Ballistic eDPI &amp; cm/360° Calculator</h2>
+        </div>
+      </div>
+
+      <div class="calc-panel">
+        <div>
+          <div class="calc-inputs">
+            <div class="field">
+              <label for="inp-dpi">Mouse DPI</label>
+              <input id="inp-dpi" type="number" min="100" max="25600" step="50" value="800" />
+            </div>
+            <div class="field">
+              <label for="inp-sens">In-Game Sensitivity</label>
+              <input id="inp-sens" type="number" min="0.05" max="20" step="0.01" value="1.15" />
+            </div>
+          </div>
+          <div class="pro-chips" aria-label="Pro sensitivity presets">
+            <button class="pro-chip" data-dpi="400" data-sens="3.09" type="button">s1mple (1236)</button>
+            <button class="pro-chip" data-dpi="400" data-sens="1.51" type="button">NiKo (604)</button>
+            <button class="pro-chip" data-dpi="400" data-sens="2.00" type="button">ZywOo (800)</button>
+            <button class="pro-chip" data-dpi="400" data-sens="2.30" type="button">m0NESY (920)</button>
+            <button class="pro-chip" data-dpi="400" data-sens="1.77" type="button">ropz (708)</button>
+            <button class="pro-chip" data-dpi="800" data-sens="1.25" type="button">donk (1000)</button>
+          </div>
+        </div>
+
+        <div class="calc-outputs">
+          <div class="metric">
+            <div class="k">eDPI</div>
+            <div class="v" id="out-edpi">920</div>
+          </div>
+          <div class="metric">
+            <div class="k">cm / 360°</div>
+            <div class="v" id="out-cm">45.2</div>
+          </div>
+          <div class="metric">
+            <div class="k">in / 360°</div>
+            <div class="v" id="out-in">17.8</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker" id="arch-kicker">03 — ENGINEERING GUARANTEES</div>
+          <h2 id="arch-title">Built for Safety &amp; Zero Bloat</h2>
+        </div>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-box">
+          <h3 id="f1-title">Non-Destructive CFG &amp; VDF</h3>
+          <p id="f1-desc">Preserves comments, custom aliases, and video.txt hardware VendorID/DeviceID keys. Shows an exact diff and requires explicit confirmation before writing.</p>
+        </div>
+        <div class="feature-box">
+          <h3 id="f2-title">Live -netconport 2121 Sync</h3>
+          <p id="f2-desc">Pushes crosshair, viewmodel, HUD, and sensitivity updates directly into your running CS:GO Legacy client over local TCP.</p>
+        </div>
+        <div class="feature-box">
+          <h3 id="f3-title">Verified &amp; Offline-First</h3>
+          <p id="f3-desc">Pure Python standard library backend + C# Windows launcher. Zero outbound requests, zero analytics, SHA-256 verified releases.</p>
+        </div>
+      </div>
+
+      <pre class="code-box">Get-FileHash .\CALIBRE-730-v1.1.1-beta-win64.zip -Algorithm SHA256</pre>
+    </section>
+
+    <footer>
+      <span>CALIBRE // 730 — CS:GO Legacy Config Studio</span>
+      <span>© 2026 Mao Novikov · Proprietary Source-Available License</span>
+    </footer>
+  </main>
+
+  <script>
+    const modules = {
+      en: {
+        reticle: {
+          img: "./screenshots/reticle-studio.png",
+          title: "Aim & Optical Reticle Studio",
+          desc: "Integer pixel-snapped 1080p Panorama crosshair renderer with recoil/strafe simulation, draggable map placement, 4x optical loupe, and 1:1 byte-exact Share Code encoding.",
+          specs: [
+            "cl_crosshairstyle 0..5 · outline · dot · T-style",
+            "CSGO-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX two-way codec",
+            "Mirage, Dust 2, Inferno, Nuke, Cache, Aztec, Office"
+          ]
+        },
+        viewmodel: {
+          img: "./screenshots/viewmodel-hud.png",
+          title: "WebGL 3D .mdl Viewmodel & Panorama HUD",
+          desc: "Real Source .mdl 3D weapons (AK-47, AWP, Deagle, Karambit, Knives) with Quaternion48S skeletal poses, per-map Half-Lambert lighting, and 16:9 / 4:3 Stretched / Black Bars HUD preview.",
+          specs: [
+            "viewmodel_fov · offset_x/y/z · cl_righthand · run bob",
+            "Authentic Stratum2 typography & Panorama SVG HUD",
+            "Official map radars with live cl_radar_scale"
+          ]
+        },
+        keymatrix: {
+          img: "./screenshots/keymatrix.png",
+          title: "Interactive Keymatrix & Alias Composer",
+          desc: "Clickable ANSI keyboard and 5-button mouse with live physical keypress capture, Buy-Bind Composer, and one-click pro macros (Jumpthrow, Crouch-Jump, Clutch Mode, AWP Quick-Switch).",
+          specs: [
+            "Physical keypress capture (Listen Key)",
+            "Color-coded Movement, Combat, Grenade, Buy & Alias layers",
+            "Preserves existing custom binds and comments"
+          ]
+        },
+        engine: {
+          img: "./screenshots/engine-netcode.png",
+          title: "128-Tick Netcode, Spatial Audio & video.txt",
+          desc: "64/128-tick packet interpolation visualizer, interactive polar headphone sound-cone tester, -netconport 2121 live CS:GO TCP bridge, and Valve VDF video.txt editor.",
+          specs: [
+            "cl_interp_ratio / cl_updaterate / rate telemetry",
+            "snd_front_headphone_position & snd_mixahead cone",
+            "Safe video.txt editor keeping VendorID & DeviceID"
+          ]
+        }
+      },
+      ru: {
+        reticle: {
+          img: "./screenshots/reticle-studio.png",
+          title: "Прицел, оптическая лупа 4× и eDPI",
+          desc: "Пиксельно точный рендер прицела CS:GO Panorama 1080p с симуляцией отдачи, перетаскиванием по картам, лупой 4× и двухсторонним Share Code 1:1 к игре.",
+          specs: [
+            "cl_crosshairstyle 0..5 · обводка · точка · T-стиль",
+            "Точный кодек CSGO-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX",
+            "Mirage, Dust 2, Inferno, Nuke, Cache, Aztec, Office"
+          ]
+        },
+        viewmodel: {
+          img: "./screenshots/viewmodel-hud.png",
+          title: "3D-руки Source .mdl и живой Panorama HUD",
+          desc: "Реальные 3D-модели оружия (AK-47, AWP, Deagle, Karambit, ножи) со скелетными позами, освещением под карту и симуляцией 16:9 / 4:3 Stretch / Black Bars с радаром.",
+          specs: [
+            "viewmodel_fov · offset_x/y/z · cl_righthand · раскачка",
+            "Шрифт Stratum2 и векторные иконки Panorama HUD",
+            "Официальные радары с настройкой cl_radar_scale"
+          ]
+        },
+        keymatrix: {
+          img: "./screenshots/keymatrix.png",
+          title: "Интерактивная клавиатура, закуп и алиасы",
+          desc: "ANSI-клавиатура и 5-кнопочная мышь с захватом физических нажатий, конструктором закупа и макросами в один клик (Jumpthrow, Crouch-Jump, Clutch Mode, AWP Quick-Switch).",
+          specs: [
+            "Захват физической клавиши (Listen Key)",
+            "Цветовые слои: движение, бой, гранаты, закуп, алиасы",
+            "Сохранение пользовательских биндов и комментариев"
+          ]
+        },
+        engine: {
+          img: "./screenshots/engine-netcode.png",
+          title: "Неткод 128-tick, звук и редактор video.txt",
+          desc: "Визуализация интерполяции 64/128 тикрейта, полярный тест пространственного звука, живой TCP-мост -netconport 2121 и безопасный редактор Valve VDF video.txt.",
+          specs: [
+            "Телеметрия cl_interp_ratio / cl_updaterate / rate",
+            "Конус звука snd_front_headphone_position и snd_mixahead",
+            "Редактор video.txt без затирания VendorID и DeviceID"
+          ]
+        }
+      }
+    };
+
+    const uiText = {
+      en: {
+        navDl: "Download BETA",
+        eyebrow: "APPID 730 · ZERO DEPENDENCIES · LOCALHOST ONLY",
+        title: "Precision CS:GO Legacy Config Studio",
+        lead: "Configure autoexec.cfg, config.cfg, and video.txt with real Source .mdl WebGL viewmodels, 1:1 Panorama crosshair optics, -netconport 2121 live in-game sync, and mandatory write safety.",
+        heroDl: "Download Latest Release",
+        heroSrc: "View Source on GitHub",
+        showcaseKicker: "01 — STUDIO MODULES",
+        showcaseTitle: "Interactive Instrument Tour",
+        calcKicker: "02 — LIVE TELEMETRY PREVIEW",
+        calcTitle: "Ballistic eDPI & cm/360° Calculator",
+        archKicker: "03 — ENGINEERING GUARANTEES",
+        archTitle: "Built for Safety & Zero Bloat",
+        f1Title: "Non-Destructive CFG & VDF",
+        f1Desc: "Preserves comments, custom aliases, and video.txt hardware VendorID/DeviceID keys. Shows an exact diff and requires explicit confirmation before writing.",
+        f2Title: "Live -netconport 2121 Sync",
+        f2Desc: "Pushes crosshair, viewmodel, HUD, and sensitivity updates directly into your running CS:GO Legacy client over local TCP.",
+        f3Title: "Verified & Offline-First",
+        f3Desc: "Pure Python standard library backend + C# Windows launcher. Zero outbound requests, zero analytics, SHA-256 verified releases."
+      },
+      ru: {
+        navDl: "Скачать BETA",
+        eyebrow: "APPID 730 · НОЛЬ ЗАВИСИМОСТЕЙ · ТОЛЬКО LOCALHOST",
+        title: "Точный конфигуратор для CS:GO Legacy",
+        lead: "Настраивайте autoexec.cfg, config.cfg и video.txt с реальными 3D-моделями Source .mdl в WebGL, точным прицелом Panorama, живым мостом -netconport 2121 и защитой от перезаписи.",
+        heroDl: "Скачать последний релиз",
+        heroSrc: "Исходный код на GitHub",
+        showcaseKicker: "01 — МОДУЛИ СТУДИИ",
+        showcaseTitle: "Обзор интерфейса",
+        calcKicker: "02 — ЖИВОЙ РАСЧЁТ СЕНСЫ",
+        calcTitle: "Баллистический калькулятор eDPI и см/360°",
+        archKicker: "03 — ИНЖЕНЕРНЫЕ ГАРАНТИИ",
+        archTitle: "Безопасность и нулевой оверхед",
+        f1Title: "Бережный парсинг CFG и VDF",
+        f1Desc: "Сохраняет ваши комментарии, алиасы и ключи VendorID/DeviceID в video.txt. Показывает точный diff и спрашивает подтверждение перед записью.",
+        f2Title: "Живая синхронизация -netconport 2121",
+        f2Desc: "Мгновенно отправляет изменения прицела, рук, HUD и сенсы прямо в запущенную CS:GO Legacy по локальному TCP-сокету.",
+        f3Title: "Проверенная автономность",
+        f3Desc: "Бэкенд на чистой стандартной библиотеке Python + лаунчер на C#. Ноль сетевой телеметрии, релизы с SHA-256."
+      }
+    };
+
+    let lang = (navigator.language || "").toLowerCase().startsWith("ru") ? "ru" : "en";
+    let activeModule = "reticle";
+
+    function renderModule() {
+      const m = modules[lang][activeModule];
+      document.getElementById("stage-img").src = m.img;
+      document.getElementById("stage-title").textContent = m.title;
+      document.getElementById("stage-desc").textContent = m.desc;
+      const ul = document.getElementById("stage-specs");
+      ul.innerHTML = m.specs.map(s => `<li>${s}</li>`).join("");
+    }
+
+    function renderLang() {
+      const t = uiText[lang];
+      document.documentElement.lang = lang;
+      document.getElementById("nav-dl").textContent = t.navDl;
+      document.getElementById("hero-eyebrow").textContent = t.eyebrow;
+      document.getElementById("hero-title").textContent = t.title;
+      document.getElementById("hero-lead").textContent = t.lead;
+      document.getElementById("hero-dl").textContent = t.heroDl;
+      document.getElementById("hero-src").textContent = t.heroSrc;
+      document.getElementById("showcase-kicker").textContent = t.showcaseKicker;
+      document.getElementById("showcase-title").textContent = t.showcaseTitle;
+      document.getElementById("calc-kicker").textContent = t.calcKicker;
+      document.getElementById("calc-title").textContent = t.calcTitle;
+      document.getElementById("arch-kicker").textContent = t.archKicker;
+      document.getElementById("arch-title").textContent = t.archTitle;
+      document.getElementById("f1-title").textContent = t.f1Title;
+      document.getElementById("f1-desc").textContent = t.f1Desc;
+      document.getElementById("f2-title").textContent = t.f2Title;
+      document.getElementById("f2-desc").textContent = t.f2Desc;
+      document.getElementById("f3-title").textContent = t.f3Title;
+      document.getElementById("f3-desc").textContent = t.f3Desc;
+      document.getElementById("btn-lang").textContent = lang === "en" ? "RU" : "EN";
+      renderModule();
+    }
+
+    function updateCalc() {
+      const dpi = Math.max(1, parseFloat(document.getElementById("inp-dpi").value) || 800);
+      const sens = Math.max(0.01, parseFloat(document.getElementById("inp-sens").value) || 1.0);
+      const edpi = dpi * sens;
+      const inches360 = 360 / (edpi * 0.022);
+      const cm360 = inches360 * 2.54;
+      document.getElementById("out-edpi").textContent = Math.round(edpi);
+      document.getElementById("out-cm").textContent = cm360.toFixed(1);
+      document.getElementById("out-in").textContent = inches360.toFixed(1);
+    }
+
+    document.getElementById("btn-lang").addEventListener("click", () => {
+      lang = lang === "en" ? "ru" : "en";
+      renderLang();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeModule = btn.dataset.module;
+        renderModule();
+      });
+    });
+
+    document.getElementById("inp-dpi").addEventListener("input", updateCalc);
+    document.getElementById("inp-sens").addEventListener("input", updateCalc);
+    document.querySelectorAll(".pro-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        document.getElementById("inp-dpi").value = chip.dataset.dpi;
+        document.getElementById("inp-sens").value = chip.dataset.sens;
+        updateCalc();
+      });
+    });
+
+    renderLang();
+    updateCalc();
+  </script>
+</body>
+</html>
